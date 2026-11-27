@@ -89,10 +89,10 @@ def main():
     print("Chargement de l'index...")
 
     ecran = "accueil"
-    id_utilisateur = None            # None = personne de connecte
+    id_utilisateur = None            
     while ecran != "quitter":
         if ecran == "accueil":
-            id_utilisateur = None    # revenir a l'accueil = se deconnecter
+            id_utilisateur = None    
             ecran = ecran_accueil()
         elif ecran == "connexion":
             ecran, id_utilisateur = ecran_connexion(conn)
@@ -100,7 +100,7 @@ def main():
             ecran = ecran_creer_compte(conn)
         elif ecran == "connecte" or ecran == "anonyme":
             lancer_recherche()
-            ecran = "accueil"        # fin de la recherche : retour a l'accueil
+            ecran = "accueil"        
 
     conn.close()
     print("Au revoir !")
