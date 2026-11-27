@@ -1,6 +1,6 @@
 import numpy as np
 from collections import Counter
-
+""" 
 def term_frequency(word, document):
     return document.count(word) / len(document)
 tf = term_frequency
@@ -13,7 +13,7 @@ idf = inverse_document_frequency
 
 def tf_idf(mot, document, corpus):
     return tf(mot, document) * idf(mot, corpus)
-
+"""
 
 def calculer_document_frequencies(corpus):
     """Une seule passe sur tout le corpus : {mot: nombre_de_documents_le_contenant}."""
@@ -26,7 +26,7 @@ def calculer_document_frequencies(corpus):
 def idf_depuis_df(df_mot, nb_documents):
     return np.log10((nb_documents + 1) / (df_mot + 1)) + 1
 
-def top_mots_serie(document, document_frequencies, nb_documents, n=20):
+def top_mots_serie(document, document_frequencies, nb_documents, n):
     """Calcule le tf-idf de chaque mot unique de `document`, renvoie les n meilleurs
             sous forme de (mot, poids, frequence)."""
     compteur = Counter(document)
@@ -38,3 +38,4 @@ def top_mots_serie(document, document_frequencies, nb_documents, n=20):
         scores.append((mot, poids, frequence, idf_score))
     scores.sort(key=lambda x: x[1], reverse=True)
     return scores[:n]
+
