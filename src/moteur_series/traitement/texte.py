@@ -150,6 +150,11 @@ def nettoyer_texte(texte):
     texte = texte.lower()
     texte = supprimer_accents(texte)
 
+    # Enlever les numeros d'episode (3x02, s03e01) : les titres d'episode ecrits
+    # dans les sous-titres ("3x02 - La ballerine en verre") reliaient toutes les
+    # series qui ont une saison 3
+    texte = re.sub(r"\b(\d{1,2}x\d{1,2}|s\d{1,2}e\d{1,2})\b", " ", texte)
+
     # Enlever les adresses des teams de sous-titrage
     texte = re.sub(r"[a-z0-9._-]+\.(com|fr|net|org)", " ", texte)
 

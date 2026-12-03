@@ -26,6 +26,11 @@ DEBUT_CREDIT = re.compile(
     re.IGNORECASE,
 )
 
+# Une ligne qui commence ou finit par une de ces marques est une parole de
+# chanson ("# I'm lonely #", "♪ Never lonely alone ♪") : souvent laissee en
+# anglais dans la VF, elle rapprochait des series sans rapport (lost, onetreehill)
+MARQUES_CHANSON = "#*♪♫¶"
+
 # Mots-outils tres frequents qui n'existent que dans une des deux langues
 # ils servent a reconnaitre la langue d'un fichier en lisant son texte
 MOTS_FRANCAIS = {
@@ -89,13 +94,28 @@ def est_un_credit(ligne):
 
 
 # ----------------------------------
+# Reconnaitre une parole de chanson
+# ----------------------------------
+
+def est_une_chanson(ligne):
+    """
+    Renvoie True si la ligne est une parole de chanson : elle commence
+    ou finit par # * ♪ ♫ ¶ (une fois les balises <i> et {\\an8} enlevees)
+    """
+    texte = re.sub(r"<[^>]*>|\{[^}]*\}", "", ligne).strip()
+    if texte == "":
+        return False
+    return texte[0] in MARQUES_CHANSON or texte[-1] in MARQUES_CHANSON
+
+
+# ----------------------------------
 # Garder seulement les repliques
 # ----------------------------------
 
 def extraire_repliques(contenu):
     """
     Garde uniquement les repliques d'un fichier .srt
-    On jette les numeros, les lignes de timecode et les credits
+    On jette les numeros, les lignes de timecode, les credits et les chansons
     Renvoie tout le texte de l'episode en une seule chaine
     """
     repliques = []
@@ -108,6 +128,8 @@ def extraire_repliques(contenu):
         if "-->" in ligne:           # timecode : 00:01:02,500 --> 00:01:04,000
             continue
         if est_un_credit(ligne):
+            continue
+        if est_une_chanson(ligne):   # paroles de chanson, souvent en anglais
             continue
         repliques.append(ligne)
 
