@@ -14,6 +14,18 @@ MOTS_CREDITS = [
     "transcript", "www.",
 ]
 
+# Credits abreges en debut de ligne : "Trad : Travis", "Sync by fant0m",
+# "<font color=...>Sync: ...", "Corrections : ..."
+# - (<[^>]*>|\{[^}]*\}|\W)* saute les balises et la ponctuation du debut
+# - le mot doit etre suivi de ":", "par" ou "by" : sinon une vraie
+#   replique qui commence par "Sync" ou "Trade" serait jetee
+DEBUT_CREDIT = re.compile(
+    r"^(<[^>]*>|\{[^}]*\}|\W)*"
+    r"(trad|synch?|resynch?|corrections?|relu|adapt|ripped|encoded|subs?)"
+    r"\s*(:|par\b|by\b)",
+    re.IGNORECASE,
+)
+
 # Mots-outils tres frequents qui n'existent que dans une des deux langues
 # ils servent a reconnaitre la langue d'un fichier en lisant son texte
 MOTS_FRANCAIS = {
@@ -27,6 +39,11 @@ MOTS_ANGLAIS = {
     "with", "for", "are", "was", "have", "not", "just", "my", "your", "he",
     "she", "we", "yes", "no", "do",
 }
+
+
+# ----------------------------------
+# Lire un fichier quel que soit son encodage
+# ----------------------------------
 
 def lire_fichier(chemin_fichier):
     """
@@ -52,6 +69,11 @@ def lire_fichier(chemin_fichier):
     except UnicodeDecodeError:
         return contenu.decode("cp1252", errors="ignore")
 
+
+# ----------------------------------
+# Reconnaitre une ligne de credit
+# ----------------------------------
+
 def est_un_credit(ligne):
     """
     Renvoie True si la ligne est un credit de sous-titrage
@@ -61,7 +83,14 @@ def est_un_credit(ligne):
     for mot in MOTS_CREDITS:
         if mot in ligne_minuscule:
             return True
+    if DEBUT_CREDIT.match(ligne):
+        return True
     return False
+
+
+# ----------------------------------
+# Garder seulement les repliques
+# ----------------------------------
 
 def extraire_repliques(contenu):
     """
@@ -83,6 +112,11 @@ def extraire_repliques(contenu):
         repliques.append(ligne)
 
     return " ".join(repliques)
+
+
+# ----------------------------------
+# Deviner la langue d'un episode
+# ----------------------------------
 
 def detecter_langue(texte):
     """
