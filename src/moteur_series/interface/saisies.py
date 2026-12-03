@@ -54,8 +54,9 @@ def proposer_de_noter(conn, utilisateur, resultats):
         saisie = saisir(couleur(" Numéro de la série à noter (Entrée pour continuer) : ", JAUNE))
         if saisie is None or saisie == "":
             return a_note
-        # isdigit() avant int() : "abc" ou "-1" ne font pas planter le programme
-        if not saisie.isdigit() or int(saisie) < 1 or int(saisie) > len(resultats):
+        # isdecimal() avant int() : "abc", "-1" ou "²" ne font pas planter le programme
+        # (isdigit() accepte "²", que int() refuse)
+        if not saisie.isdecimal() or int(saisie) < 1 or int(saisie) > len(resultats):
             print(" " + couleur("Tapez un numéro entre 1 et " + str(len(resultats)) + ", ou Entrée.", ROUGE))
             continue
         titre = resultats[int(saisie) - 1][0]   # la liste commence a 0, l'affichage a 1
