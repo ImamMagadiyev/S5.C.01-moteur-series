@@ -6,6 +6,7 @@
 import re 
 import unicodedata
 
+
 # Mots trop frequents pour distinguer une serie d'une autre
 STOP_WORDS_FR = {
     "accord", "ai", "aller", "allez", "allons", "alors", "apres", "as",
@@ -30,6 +31,9 @@ STOP_WORDS_FR = {
     "une", "va", "vais", "vas", "vers", "veut", "veux", "voir",
     "vois", "vont", "vos", "votre", "voulez", "vouloir", "vous", "vraiment",
     "vu",
+    # Fautes d'OCR en debut de mot (l lu comme I) que corriger_ocr ne repare pas
+    # exprès, pour ne pas abimer Italie, Igor... : Ies = les, Iui = lui, Ieur = leur
+    "ies", "iui", "ieur",
 }
 
 STOP_WORDS_EN = {
@@ -67,6 +71,9 @@ def supprimer_accents(texte):
     return resultat
 
 
+# ----------------------------------
+# Titre tape par l'utilisateur
+# ----------------------------------
 def normaliser_titre(saisie):
     """
     Met un titre tape au clavier sous la forme des titres de la base :
@@ -75,6 +82,58 @@ def normaliser_titre(saisie):
     return re.sub(r"[^a-z0-9]", "", supprimer_accents(saisie.lower()))
 
 
+# ----------------------------------
+# Correction des fautes d'OCR (l lu comme I)
+# ----------------------------------
+
+# Lettres minuscules, accents compris : sert a corriger_ocr
+MINUSCULES = "abcdefghijklmnopqrstuvwxyzàâäçéèêëîïôöùûüÿœæ"
+
+
+def corriger_mot_ocr(mot):
+    """
+    Corrige un mot passe par OCR : le logiciel a lu le l minuscule comme un I
+    majuscule ("EIIe", "pIus", "MuIder"). Un I majuscule qui n'est pas la
+    premiere lettre et qui touche une minuscule devient un l.
+    On recommence tant qu'il y a des changements : "EIIe" -> "EIle" -> "Elle"
+    """
+    # Sigle au pluriel (MRIs, VIPs, OVNIs) : tout en majuscules sauf le s final.
+    # Mais "IIs" (que des I) n'est pas un sigle, c'est "Ils" mal lu
+    if mot.endswith("s") and mot[:-1].isupper() and mot[:-1].strip("I") != "":
+        return mot
+
+    lettres = list(mot)
+    change = True
+    while change:
+        change = False
+        for i in range(1, len(lettres)):      # 1 : on ne touche jamais la 1re lettre
+            if lettres[i] != "I":
+                continue
+            avant = lettres[i - 1]
+            apres = ""
+            if i + 1 < len(lettres):
+                apres = lettres[i + 1]
+            if avant in MINUSCULES or (apres != "" and apres in MINUSCULES):
+                lettres[i] = "l"
+                change = True
+    return "".join(lettres)
+
+
+def corriger_ocr(texte):
+    """
+    Applique corriger_mot_ocr a chaque mot du texte
+    A faire AVANT de passer en minuscules : apres, on ne distingue plus I de i
+    """
+    mots_corriges = []
+    morceaux = re.split(r"([A-Za-zÀ-ÖØ-öø-ÿ]+)", texte)
+    for morceau in morceaux:
+        mots_corriges.append(corriger_mot_ocr(morceau))
+    return "".join(mots_corriges)
+
+
+# ----------------------------------
+# Nettoyage complet (corpus ET requetes)
+# ----------------------------------
 def nettoyer_texte(texte):
     """
     Transforme un texte brut en une liste de mots utiles
@@ -83,6 +142,9 @@ def nettoyer_texte(texte):
     # Enlever les balises <i>, </i> et {\an8}
     texte = re.sub(r"<[^>]*>", "", texte)
     texte = re.sub(r"\{[^}]*\}", " ", texte)
+
+    # Reparer les fautes d'OCR (pIus -> plus) AVANT les minuscules
+    texte = corriger_ocr(texte)
 
     # Miniscules, puis suppression des accents
     texte = texte.lower()
@@ -102,6 +164,9 @@ def nettoyer_texte(texte):
 
     # Couper les elisions : l'attentat -> attentat
     texte = re.sub(r"\b[ldjnmtscqu]{1,2}'", " ", texte)
+    # Elision passee par OCR : I'air (= l'air) -> air ; en anglais, I'm, I've
+    # donnent "m", "ve", jetes ensuite car trop courts
+    texte = re.sub(r"\bi'", " ", texte)
 
     # Apostrophes restantes, a l'interieur d'un mot 
     # On garde les morceaux 
@@ -127,3 +192,4 @@ def nettoyer_texte(texte):
             mots_utiles.append(mot)
 
     return mots_utiles
+
