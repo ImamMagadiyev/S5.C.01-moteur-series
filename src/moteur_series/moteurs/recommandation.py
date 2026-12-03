@@ -5,9 +5,10 @@
 
 import difflib
 import math
+import os
 import sqlite3
 
-from moteur_series.config import BASE
+from moteur_series.config import BASE, NOMS_PROPRES
 
 # Un mot present dans moins de series est ignore
 NB_SERIES_MIN = 3
@@ -17,6 +18,29 @@ NB_MOTS_MAX = 1000
 
 # Penalite des series "aimants" : nombre de voisines prises pour la moyenne
 NB_VOISINS = 10
+
+# Poids des noms propres (personnages, lieux) : ils comptent moitie moins.
+# A 1, des prenoms communs rapprochaient des series sans rapport (prisonbreak
+# et medium par Scofield, Burrows). A 0, on perdait les series derivees, qui
+# partagent leurs personnages (battlestargalactica et caprica).
+# Mesure : top 5 de 15/20 a 17/20
+POIDS_NOMS_PROPRES = 0.5
+
+
+def charger_noms_propres():
+    """
+    Lit la liste des noms propres ecrite par nettoyage.py (un mot par ligne)
+    Fichier absent (nettoyage pas encore relance) : ensemble vide, la
+    recommandation marche alors comme avant
+    """
+    noms = set()
+    if not os.path.exists(NOMS_PROPRES):
+        return noms
+    with open(NOMS_PROPRES, encoding="utf-8") as fichier:
+        for ligne in fichier:
+            noms.add(ligne.strip())
+    return noms
+
 
 def charger_vecteurs(langue="vf"):
     """
@@ -30,6 +54,13 @@ def charger_vecteurs(langue="vf"):
     titre_de_la_serie = {}
     for id_serie, titre in connexion.execute("SELECT ID_Serie, Titre FROM Serie"):
         titre_de_la_serie[id_serie] = titre
+
+    # Identifiants des mots qui sont des noms propres
+    noms_propres = charger_noms_propres()
+    ids_noms_propres = set()
+    for id_mot, libelle in connexion.execute("SELECT Id_mot, libelle FROM Mot"):
+        if libelle in noms_propres:
+            ids_noms_propres.add(id_mot)
 
     # 1. Frequence brutes regroupees par mot : {id_mot: {titre: frequence}}
     frequences = {}
@@ -62,8 +93,11 @@ def charger_vecteurs(langue="vf"):
         for titre, frequence in series_du_mot.items():
             if titre not in vecteurs:
                 vecteurs[titre] = {}
-            # 1 + log un mot dit 1000 fois ne compte pas 1000 fois plus 
-            vecteurs[titre][id_mot] = (1 + math.log(frequence)) * idf
+            # 1 + log un mot dit 1000 fois ne compte pas 1000 fois plus
+            poids = (1 + math.log(frequence)) * idf
+            if id_mot in ids_noms_propres:      # nom propre : compte moitie moins
+                poids = poids * POIDS_NOMS_PROPRES
+            vecteurs[titre][id_mot] = poids
 
     # 3b. Toutes les series a egalite : on garde seulement leurs NB_MOTS_MAX
     # mots les plus forts. Sans ca, une longue serie (ncis : 25 000 mots contre

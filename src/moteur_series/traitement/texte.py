@@ -193,3 +193,49 @@ def nettoyer_texte(texte):
 
     return mots_utiles
 
+
+# -------------------------------------------------------
+# Reperer les noms propres (pour la recommandation)
+# -------------------------------------------------------
+def compter_majuscules(texte, majuscules, minuscules):
+    """
+    Pour chaque mot vu au MILIEU d'une phrase, compte combien de fois il a
+    une majuscule et combien de fois il n'en a pas
+    En debut de phrase, tous les mots ont une majuscule : on ne les compte pas
+    Les deux dictionnaires {mot: nombre} se remplissent episode apres episode
+    A faire sur le texte brut : nettoyer_texte met tout en minuscules
+    """
+    texte = re.sub(r"<[^>]*>", "", texte)
+    texte = re.sub(r"\{[^}]*\}", " ", texte)
+    texte = corriger_ocr(texte)       # sinon "EIIe" compterait comme un nom
+
+    debut_de_phrase = True
+    # on decoupe en mots ET en ponctuation de fin de phrase (. ! ? … : -)
+    for morceau in re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]+|[.!?…:-]", texte):
+        if not morceau[0].isalpha():
+            debut_de_phrase = True
+            continue
+        # isupper : on ignore les sigles tout en majuscules (FBI, CIA)
+        if not debut_de_phrase and len(morceau) > 2 and not morceau.isupper():
+            mot = supprimer_accents(morceau.lower())
+            if morceau[0].isupper():
+                majuscules[mot] = majuscules.get(mot, 0) + 1
+            else:
+                minuscules[mot] = minuscules.get(mot, 0) + 1
+        debut_de_phrase = False
+
+
+def choisir_noms_propres(majuscules, minuscules, seuil=0.9, nb_min=3):
+    """
+    Un mot est un nom propre s'il a une majuscule au milieu d'une phrase
+    au moins 90 % du temps : Scofield (567 fois sur 567), mais pas Dieu
+    (19 286 sur 23 306, soit 83 %) ni Paris (76 %)
+    Un mot vu moins de nb_min fois est ignore : pas assez d'indices
+    Renvoie la liste triee des noms propres
+    """
+    noms = []
+    for mot, nb_majuscules in majuscules.items():
+        total = nb_majuscules + minuscules.get(mot, 0)
+        if total >= nb_min and nb_majuscules / total >= seuil:
+            noms.append(mot)
+    return sorted(noms)
