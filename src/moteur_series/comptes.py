@@ -23,12 +23,9 @@ def hacher_mot_de_passe(mot_de_passe):
 
 def verifier_mot_de_passe(mot_de_passe, stocke):
     """
-    Renvoie True si mot_de_passe correspond a stocke ("sel$hash")
+    Renvoie True si mot_de_passe correspond a stocke ("sel$hash")(le mdp haché de l'utilisateur)
     """
-    # 1. Separer stocke en deux morceaux autour du "$"
-    # 2. Retransformer le sel en octets (indice : bytes.fromhex)
-    # 3. Recalculer l'empreinte avec CE sel, pas un nouveau
-    # 4. Comparer avec hmac.compare_digest(...)
+    
     sel_hex, empreinte = stocke.split("$")
     sel = bytes.fromhex(sel_hex)
     nouvelle = hashlib.pbkdf2_hmac(
