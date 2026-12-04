@@ -5,9 +5,9 @@
 
 import os
 
-from moteur_series.config import CORPUS, CORPUS_PROPRE
-from moteur_series.sous_titres import detecter_langue, extraire_repliques, lire_fichier
-from moteur_series.texte import nettoyer_texte
+from moteur_series.config import CORPUS, CORPUS_PROPRE, NOMS_PROPRES
+from moteur_series.traitement.sous_titres import detecter_langue, extraire_repliques, lire_fichier
+from moteur_series.traitement.texte import choisir_noms_propres, compter_majuscules, nettoyer_texte
 
 
 print("Corpus :", CORPUS)
@@ -17,6 +17,9 @@ if not os.path.exists(CORPUS_PROPRE):
 
 nombre_series = 0
 fichiers_ignores = []
+# Pour reperer les noms propres, sur toute la VF : {mot: nombre de fois}
+majuscules = {}
+minuscules = {}
 
 for serie in sorted(os.listdir(CORPUS)):
 
@@ -70,6 +73,7 @@ for serie in sorted(os.listdir(CORPUS)):
             # a chaque episode, ce qui devenait tres lent.
             if langue == "vf":
                 mots_vf.extend(mots_episode)
+                compter_majuscules(texte_episode, majuscules, minuscules)
             else:
                 mots_vo.extend(mots_episode)
 
@@ -99,3 +103,10 @@ print()
 print(len(fichiers_ignores), "fichiers ignores (langue non reconnue ou texte trop court) :")
 for chemin_fichier in fichiers_ignores:
     print("   ", os.path.relpath(chemin_fichier, CORPUS))
+
+# Liste des noms propres, un par ligne, lue par la recommandation
+noms_propres = choisir_noms_propres(majuscules, minuscules)
+with open(NOMS_PROPRES, "w", encoding="utf-8") as sortie:
+    sortie.write("\n".join(noms_propres))
+print()
+print(len(noms_propres), "noms propres reperes. Sortie :", NOMS_PROPRES)

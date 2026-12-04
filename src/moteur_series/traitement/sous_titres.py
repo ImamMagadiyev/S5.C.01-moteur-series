@@ -14,6 +14,23 @@ MOTS_CREDITS = [
     "transcript", "www.",
 ]
 
+# Credits abreges en debut de ligne : "Trad : Travis", "Sync by fant0m",
+# "<font color=...>Sync: ...", "Corrections : ..."
+# - (<[^>]*>|\{[^}]*\}|\W)* saute les balises et la ponctuation du debut
+# - le mot doit etre suivi de ":", "par" ou "by" : sinon une vraie
+#   replique qui commence par "Sync" ou "Trade" serait jetee
+DEBUT_CREDIT = re.compile(
+    r"^(<[^>]*>|\{[^}]*\}|\W)*"
+    r"(trad|synch?|resynch?|corrections?|relu|adapt|ripped|encoded|subs?)"
+    r"\s*(:|par\b|by\b)",
+    re.IGNORECASE,
+)
+
+# Une ligne qui commence ou finit par une de ces marques est une parole de
+# chanson ("# I'm lonely #", "♪ Never lonely alone ♪") : souvent laissee en
+# anglais dans la VF, elle rapprochait des series sans rapport (lost, onetreehill)
+MARQUES_CHANSON = "#*♪♫¶"
+
 # Mots-outils tres frequents qui n'existent que dans une des deux langues
 # ils servent a reconnaitre la langue d'un fichier en lisant son texte
 MOTS_FRANCAIS = {
@@ -27,6 +44,11 @@ MOTS_ANGLAIS = {
     "with", "for", "are", "was", "have", "not", "just", "my", "your", "he",
     "she", "we", "yes", "no", "do",
 }
+
+
+# ----------------------------------
+# Lire un fichier quel que soit son encodage
+# ----------------------------------
 
 def lire_fichier(chemin_fichier):
     """
@@ -52,6 +74,11 @@ def lire_fichier(chemin_fichier):
     except UnicodeDecodeError:
         return contenu.decode("cp1252", errors="ignore")
 
+
+# ----------------------------------
+# Reconnaitre une ligne de credit
+# ----------------------------------
+
 def est_un_credit(ligne):
     """
     Renvoie True si la ligne est un credit de sous-titrage
@@ -61,12 +88,34 @@ def est_un_credit(ligne):
     for mot in MOTS_CREDITS:
         if mot in ligne_minuscule:
             return True
+    if DEBUT_CREDIT.match(ligne):
+        return True
     return False
+
+
+# ----------------------------------
+# Reconnaitre une parole de chanson
+# ----------------------------------
+
+def est_une_chanson(ligne):
+    """
+    Renvoie True si la ligne est une parole de chanson : elle commence
+    ou finit par # * ♪ ♫ ¶ (une fois les balises <i> et {\\an8} enlevees)
+    """
+    texte = re.sub(r"<[^>]*>|\{[^}]*\}", "", ligne).strip()
+    if texte == "":
+        return False
+    return texte[0] in MARQUES_CHANSON or texte[-1] in MARQUES_CHANSON
+
+
+# ----------------------------------
+# Garder seulement les repliques
+# ----------------------------------
 
 def extraire_repliques(contenu):
     """
     Garde uniquement les repliques d'un fichier .srt
-    On jette les numeros, les lignes de timecode et les credits
+    On jette les numeros, les lignes de timecode, les credits et les chansons
     Renvoie tout le texte de l'episode en une seule chaine
     """
     repliques = []
@@ -80,9 +129,16 @@ def extraire_repliques(contenu):
             continue
         if est_un_credit(ligne):
             continue
+        if est_une_chanson(ligne):   # paroles de chanson, souvent en anglais
+            continue
         repliques.append(ligne)
 
     return " ".join(repliques)
+
+
+# ----------------------------------
+# Deviner la langue d'un episode
+# ----------------------------------
 
 def detecter_langue(texte):
     """
