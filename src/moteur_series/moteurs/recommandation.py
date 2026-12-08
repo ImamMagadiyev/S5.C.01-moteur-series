@@ -168,6 +168,28 @@ def calculer_similarites(vecteurs):
             )
     return similarites
 
+def en_pourcentages(classement):
+    """
+    classement [(titre, score), ...] tire au meilleure au moins bon, avec 
+    TOUTES les series candidates (avant de garder le top 10)
+    Renvoie la meme liste avec le score ramene entre 0 et 100
+    pourcentage (score - pire) / (meilleure - pire) * 100
+    La 1er vaut 100, la moins proche de tout le corpus vaut 0 l'ordre ne change pas
+    """
+    if len(classement) == 0:
+        return []
+    meilleure = classement[0][1]
+    pire = classement[-1][1]
+    ecart = meilleure - pire
+    resultat = []
+    for titre, score in classement:
+        if ecart == 0:
+            pourcentage = 100
+        else:
+            pourcentage = (score - pire) / ecrat * 100
+        resultat.append((titre, pourcentage))
+    return resultat
+
 
 def series_similaires(titre, similarites, nb_resultats=10):
     """
@@ -178,6 +200,7 @@ def series_similaires(titre, similarites, nb_resultats=10):
     if titre not in similarites:
         return []   # serie inconnue
     classement = sorted(similarites[titre].items(), key=lambda paire: paire[1], reverse=True)
+    classement = en_pourcentages(classement)
     return classement[:nb_resultats]
 
 
@@ -235,6 +258,21 @@ def noter_serie(conn, id_utilisateur, titre, note):
     return True
 
 
+def supprimer_note(conn, id_utilisateur, titre):
+    """
+    Supprime la note d'un utilisateur pour une serie (table Noter)
+    Renvoie True si une note a ete supprimee, False si la serie n'etait pas notee
+    """
+    curseur = conn.execute(
+        "DELETE FROM Noter WHERE fk_utilisateur = ?"
+        " AND fk_serie = (SELECT ID_Serie FROM Serie WHERE Titre = ?)",
+        (id_utilisateur, titre),
+    )
+    conn.commit()
+    # rowcount = nombre de lignes supprimees : 0 si la serie n'etait pas notee
+    return curseur.rowcount > 0
+
+
 def recommander_selon_notes(notes, similarites, nb_resultats=10):
     """
     notes : {titre: note de 1 a 5} donnees par un utilisateur
@@ -260,4 +298,5 @@ def recommander_selon_notes(notes, similarites, nb_resultats=10):
             scores[titre] = scores[titre] + poids * similarite
 
     classement = sorted(scores.items(), key=lambda paire: paire[1], reverse=True)
+    classement = en_pourcentages(classement)
     return classement[:nb_resultats]

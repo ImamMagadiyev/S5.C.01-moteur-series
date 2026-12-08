@@ -27,16 +27,22 @@ def demander_titre(similarites, invite):
             print(" " + couleur("Série inconnue.", ROUGE))
 
 
-def demander_note():
+def demander_note(accepter_zero=False):
     """
     Redemande tant que la saisie n'est pas un entier de 1 a 5
+    (ou 0 si accepter_zero : sert a supprimer une note deja donnee)
     Renvoie la note, ou None si Echap
     """
+    autorisees = ["1", "2", "3", "4", "5"]
+    invite = " Note de 1 à 5 : "
+    if accepter_zero:
+        autorisees.append("0")
+        invite = " Note de 1 à 5 (0 pour supprimer la note) : "
     while True:
-        saisie = saisir(couleur(" Note de 1 à 5 : ", JAUNE))
+        saisie = saisir(couleur(invite, JAUNE))
         if saisie is None:
             return None
-        if saisie in ["1", "2", "3", "4", "5"]:
+        if saisie in autorisees:
             return int(saisie)
         print(" " + couleur("La note doit être un nombre entier de 1 à 5.", ROUGE))
 

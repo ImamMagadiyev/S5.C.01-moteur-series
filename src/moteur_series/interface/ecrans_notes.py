@@ -3,9 +3,11 @@
 
 from moteur_series.interface.saisies import demander_note, demander_titre, proposer_de_noter
 from moteur_series.interface.terminal import (
-    GRIS, JAUNE, VERT, afficher_entete, afficher_resultats, couleur, saisir,
+    GRIS, JAUNE, ROUGE, VERT, afficher_entete, afficher_resultats, annoncer, couleur, saisir,
 )
-from moteur_series.moteurs.recommandation import charger_notes, noter_serie, recommander_selon_notes
+from moteur_series.moteurs.recommandation import (
+    charger_notes, noter_serie, recommander_selon_notes, supprimer_note,
+)
 
 
 def afficher_notes(notes):
@@ -28,18 +30,29 @@ def ecran_noter(conn, similarites, utilisateur):
     afficher_notes(charger_notes(id_utilisateur))
     print()
     print(couleur(" Tapez le nom d'une série (ligne vide pour revenir au menu).", GRIS))
-    print(couleur(" Si elle est déjà notée, la nouvelle note remplace l'ancienne.", GRIS))
+    print(couleur(" Si elle est déjà notée, la nouvelle note remplace l'ancienne,", GRIS))
+    print(couleur(" et 0 supprime la note.", GRIS))
     while True:
         print()
         titre = demander_titre(similarites, " Série : ")
         if titre is None:
             return "menu"
-        note = demander_note()
+        note = demander_note(accepter_zero=True)
         if note is None:
             print(couleur(" Note annulée.", GRIS))
             continue
-        noter_serie(conn, id_utilisateur, titre, note)
-        print(" " + couleur("Note enregistrée : " + titre + " " + str(note) + "/5", VERT))
+        if note == 0:
+            if not supprimer_note(conn, id_utilisateur, titre):
+                # rien n'a change : inutile de reafficher l'ecran
+                print(" " + couleur(titre + " n'était pas notée.", ROUGE))
+                continue
+            annoncer("Note supprimée : " + titre, VERT)
+        else:
+            noter_serie(conn, id_utilisateur, titre, note)
+            annoncer("Note enregistrée : " + titre + " " + str(note) + "/5", VERT)
+        # La liste des notes a change : on reaffiche l'ecran (main() rappelle
+        # ecran_noter), le message annonce s'affiche en haut de la page
+        return "noter"
 
 
 def ecran_mes_recommandations(conn, similarites, utilisateur):
