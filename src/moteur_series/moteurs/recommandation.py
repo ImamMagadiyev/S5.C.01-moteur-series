@@ -186,7 +186,7 @@ def en_pourcentages(classement):
         if ecart == 0:
             pourcentage = 100
         else:
-            pourcentage = (score - pire) / ecrat * 100
+            pourcentage = (score - pire) / ecart * 100
         resultat.append((titre, pourcentage))
     return resultat
 

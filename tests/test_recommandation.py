@@ -25,7 +25,8 @@ def test_calculer_similarites():
 # et une serie inconnue renvoie une liste vide
 def test_series_similaires():
     sim = calculer_similarites(VECTEURS)
-    assert series_similaires("a", sim) == [("b", 1.0), ("c", -0.5)]
+    # scores en pourcentage : la plus proche vaut 100, la moins proche 0
+    assert series_similaires("a", sim) == [("b", 100.0), ("c", 0.0)]
     assert series_similaires("zz", sim) == []
 
 
@@ -47,8 +48,9 @@ def test_recommander_selon_notes():
     }
     resultats = recommander_selon_notes({"lost": 5, "charmed": 1}, sim)
     assert [titre for titre, _ in resultats] == ["fringe", "buffy"]
-    assert resultats[0][1] == pytest.approx(1.8)
-    assert resultats[1][1] == pytest.approx(-1.6)
+    # scores bruts 1.8 et -1.6, ramenes en pourcentage : 100 et 0
+    assert resultats[0][1] == pytest.approx(100)
+    assert resultats[1][1] == pytest.approx(0)
     # une note de 3 est neutre : aucune recommandation
     assert recommander_selon_notes({"lost": 3}, sim) == []
 

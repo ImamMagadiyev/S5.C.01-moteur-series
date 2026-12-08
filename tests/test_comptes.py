@@ -1,22 +1,8 @@
-import sqlite3
-
-import pytest
-
-from moteur_series.config import SCRIPT_SQL
 from moteur_series.donnees.comptes import (
     hacher_mot_de_passe, verifier_mot_de_passe, creer_compte, se_connecter,
 )
 
-
-
-@pytest.fixture
-def conn():
-    """Base vide en memoire, creee avec le vrai script SQL du projet"""
-    connexion = sqlite3.connect(":memory:")      # avec memory on touche pas à la bd sur notre disque (serie.db), crée plutot une base uniquement dans la ram
-    with open(SCRIPT_SQL, encoding="utf-8") as fichier:
-        connexion.executescript(fichier.read())
-    yield connexion                               # le test s'execute ici
-    connexion.close()                             # puis on ferme -- la base est detruite
+# Le fixture conn (base vide en memoire) est dans conftest.py, partage par tous les tests
 
 
 # Les caracteres speciaux (accents, euro, emoji) sont bien geres par l'encodage UTF-8
