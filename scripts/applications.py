@@ -84,6 +84,7 @@ def main():
             ecran, utilisateur = ecran_connexion(conn)
         elif ecran == "inscription":
             ecran = ecran_creer_compte(conn)
+
         elif ecran == "menu":
             ecran = ecran_menu(utilisateur)
         elif ecran == "recherche":

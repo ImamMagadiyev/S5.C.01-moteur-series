@@ -15,7 +15,6 @@ def peupler_langue(conn, corpus, langue, id_series):
     for nom_serie, mots in corpus.items():
         id_serie = id_series[nom_serie]
         # n=None : on garde TOUS les mots de la série, sinon la recherche
-        # ne trouve que les 20 mots les plus caractéristiques
         mots_serie = top_mots_serie(mots, document_frequencies, nb_documents, n=None)
         for mot, poids, frequence, idf_score in mots_serie:
             id_mot = obtenir_ou_creer_mot(conn, mot, idf_score)
