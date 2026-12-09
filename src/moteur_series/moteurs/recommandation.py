@@ -9,9 +9,6 @@ import sqlite3
 
 from moteur_series.config import BASE, NOMS_PROPRES
 
-# Un mot présent dans moins de séries est ignoré
-NB_SERIES_MIN = 3
-
 # Nombre de mots gardés par série
 NB_MOTS_MAX = 1000
 
@@ -81,8 +78,6 @@ def charger_vecteurs(langue="vf"):
     vecteurs = {}
     for id_mot, series_du_mot in frequences.items():
         nb_series_du_mot = len(series_du_mot)
-        if nb_series_du_mot < NB_SERIES_MIN:
-            continue
         # Un mot présent dans toutes les séries a un idf nul et ne compte pas
         idf = math.log(nb_series / nb_series_du_mot)
         if idf == 0:
