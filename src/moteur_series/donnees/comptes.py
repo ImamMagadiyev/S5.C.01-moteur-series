@@ -26,7 +26,6 @@ def verifier_mot_de_passe(mot_de_passe, stocke):
     """
     Renvoie True si mot_de_passe correspond a stocke ("sel$hash")(le mdp haché de l'utilisateur)
     """
-
     # On recalcule l'empreinte avec le sel stocke (pas un nouveau) : si le mot
     # de passe est le bon, on retombe sur la meme empreinte
     sel_hex, empreinte = stocke.split("$")
