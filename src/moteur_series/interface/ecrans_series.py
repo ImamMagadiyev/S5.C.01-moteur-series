@@ -1,6 +1,6 @@
 # SAE S5.C.01
-# Ecrans des series : recherche par mots-cles, series similaires, toutes les series
-# Accessibles avec ou sans compte (noter n'est propose qu'aux connectes)
+# Écrans de recherche, de séries similaires et de liste de toutes les séries.
+# Ils sont accessibles sans compte, seule la notation demande d'être connecté.
 
 import time
 
@@ -12,6 +12,9 @@ from moteur_series.moteurs.recherche import rechercher
 from moteur_series.moteurs.recommandation import lister_series, series_similaires
 
 
+# ----------------------------------
+# Écran de recherche par mots-clés
+# ----------------------------------
 def ecran_recherche(conn, index, index_vo, utilisateur):
     afficher_entete("RECHERCHE", utilisateur)
     print(couleur(" Tapez des mots-clés (ligne vide pour revenir au menu).", GRIS))
@@ -31,6 +34,9 @@ def ecran_recherche(conn, index, index_vo, utilisateur):
             proposer_de_noter(conn, utilisateur, resultats)
 
 
+# ----------------------------------
+# Écran des séries similaires
+# ----------------------------------
 def ecran_similaires(conn, similarites, utilisateur):
     afficher_entete("SÉRIES SIMILAIRES", utilisateur)
     print(couleur(" Tapez le nom d'une série (ligne vide pour revenir au menu).", GRIS))
@@ -45,13 +51,15 @@ def ecran_similaires(conn, similarites, utilisateur):
         proposer_de_noter(conn, utilisateur, resultats)
 
 
+# ----------------------------------
+# Une case de la liste des séries
+# ----------------------------------
 def formater_serie(serie):
     """
-    Une case de la liste : titre puis note moyenne et nombre de notes
-    serie : (titre, moyenne, nb_notes) comme renvoye par lister_series
+    Renvoie le titre suivi de la note moyenne et du nombre de notes.
     """
     titre, moyenne, nb_notes = serie
-    # ljust AVANT couleur : les codes couleur fausseraient l'alignement
+    # On aligne avant d'ajouter les couleurs, car leurs codes comptent dans la longueur
     if nb_notes == 0:
         note = couleur("-".ljust(10), GRIS)
     else:
@@ -59,15 +67,18 @@ def formater_serie(serie):
     return titre.ljust(26) + note
 
 
+# ----------------------------------------------------
+# Écran de toutes les séries et de leur note moyenne
+# ----------------------------------------------------
 def ecran_toutes_series(conn, utilisateur):
     """
-    Affiche toutes les series sur deux colonnes (ordre alphabetique de haut
-    en bas), avec la note moyenne de tous les utilisateurs
+    Affiche toutes les séries sur deux colonnes avec leur note moyenne.
     """
     afficher_entete("TOUTES LES SÉRIES", utilisateur)
     series = lister_series(conn)
     print(" " + str(len(series)) + " séries. Note moyenne de tous les utilisateurs (nombre de notes) :")
     print()
+    # La liste se lit de haut en bas, colonne de gauche puis colonne de droite
     moitie = (len(series) + 1) // 2
     for i in range(moitie):
         ligne = "   " + formater_serie(series[i])
@@ -75,5 +86,5 @@ def ecran_toutes_series(conn, utilisateur):
             ligne = ligne + "   " + formater_serie(series[i + moitie])
         print(ligne)
     print()
-    saisir(couleur(" Entrée pour revenir au menu ", GRIS))   # Entree ou Echap
+    saisir(couleur(" Entrée pour revenir au menu ", GRIS))
     return "menu"

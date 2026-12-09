@@ -1,13 +1,12 @@
 # SAE S5.C.01
-# Nettoyage du texte transforme un texte brut en liste de mots utiles
-# Utilise pour le corpus (scripts/preparation/nettoyage.py) et pour les requetes
-# de recherche les deux doivent subir exactement le meme traitement 
+# Nettoyage du texte, qui transforme un texte brut en liste de mots utiles.
+# Le corpus et les requêtes passent par le même traitement, sinon rien ne correspond.
 
-import re 
+import re
 import unicodedata
 
 
-# Mots trop frequents pour distinguer une serie d'une autre
+# Mots trop fréquents pour distinguer une série d'une autre
 STOP_WORDS_FR = {
     "accord", "ai", "aller", "allez", "allons", "alors", "apres", "as",
     "assez", "au", "aussi", "aux", "avaient", "avait", "avant", "avec",
@@ -31,8 +30,7 @@ STOP_WORDS_FR = {
     "une", "va", "vais", "vas", "vers", "veut", "veux", "voir",
     "vois", "vont", "vos", "votre", "voulez", "vouloir", "vous", "vraiment",
     "vu",
-    # Fautes d'OCR en debut de mot (l lu comme I) que corriger_ocr ne repare pas
-    # exprès, pour ne pas abimer Italie, Igor... : Ies = les, Iui = lui, Ieur = leur
+    # Fautes d'OCR pour les, lui et leur, que corriger_ocr ne répare pas en début de mot
     "ies", "iui", "ieur",
 }
 
@@ -56,49 +54,45 @@ STOP_WORDS_EN = {
 
 STOP_WORDS = STOP_WORDS_FR | STOP_WORDS_EN
 
+
 # ----------------------------------
-# Fonction pour enlever les accents 
+# Enlever les accents
 # ----------------------------------
 def supprimer_accents(texte):
     """
-    Transforme les lettres accentuées en lettres simples
+    Remplace les lettres accentuées par des lettres simples.
     """
     decompose = unicodedata.normalize("NFD", texte)
     resultat = ""
     for caractere in decompose:
-        if unicodedata.category(caractere) != "Mn": # Mn = accent
+        if unicodedata.category(caractere) != "Mn":
             resultat = resultat + caractere
     return resultat
 
 
-# ----------------------------------
-# Titre tape par l'utilisateur
-# ----------------------------------
+# -------------------------------------
+# Normaliser un titre tapé au clavier
+# -------------------------------------
 def normaliser_titre(saisie):
     """
-    Met un titre tape au clavier sous la forme des titres de la base :
-    colle, en minuscules, sans accents. "Grey's Anatomy" -> "greysanatomy"
+    Met un titre sous la forme utilisée dans la base, par exemple greysanatomy.
     """
     return re.sub(r"[^a-z0-9]", "", supprimer_accents(saisie.lower()))
 
 
-# ----------------------------------
-# Correction des fautes d'OCR (l lu comme I)
-# ----------------------------------
-
-# Lettres minuscules, accents compris : sert a corriger_ocr
+# Lettres minuscules, accents compris
 MINUSCULES = "abcdefghijklmnopqrstuvwxyzàâäçéèêëîïôöùûüÿœæ"
 
 
+# ----------------------------------
+# Corriger un mot mal lu par l'OCR
+# ----------------------------------
 def corriger_mot_ocr(mot):
     """
-    Corrige un mot passe par OCR : le logiciel a lu le l minuscule comme un I
-    majuscule ("EIIe", "pIus", "MuIder"). Un I majuscule qui n'est pas la
-    premiere lettre et qui touche une minuscule devient un l.
-    On recommence tant qu'il y a des changements : "EIIe" -> "EIle" -> "Elle"
+    Remplace par un l les I majuscules mal lus par l'OCR, comme dans pIus ou EIIe.
+    Un I qui touche une minuscule et n'est pas en première position devient un l.
     """
-    # Sigle au pluriel (MRIs, VIPs, OVNIs) : tout en majuscules sauf le s final.
-    # Mais "IIs" (que des I) n'est pas un sigle, c'est "Ils" mal lu
+    # Les sigles au pluriel comme VIPs restent intacts, mais pas IIs qui veut dire Ils
     if mot.endswith("s") and mot[:-1].isupper() and mot[:-1].strip("I") != "":
         return mot
 
@@ -106,7 +100,7 @@ def corriger_mot_ocr(mot):
     change = True
     while change:
         change = False
-        for i in range(1, len(lettres)):      # 1 : on ne touche jamais la 1re lettre
+        for i in range(1, len(lettres)):
             if lettres[i] != "I":
                 continue
             avant = lettres[i - 1]
@@ -119,10 +113,13 @@ def corriger_mot_ocr(mot):
     return "".join(lettres)
 
 
+# --------------------------------------------
+# Corriger les fautes d'OCR de tout un texte
+# --------------------------------------------
 def corriger_ocr(texte):
     """
-    Applique corriger_mot_ocr a chaque mot du texte
-    A faire AVANT de passer en minuscules : apres, on ne distingue plus I de i
+    Corrige chaque mot du texte.
+    À faire avant de passer en minuscules, sinon on ne distingue plus I de i.
     """
     mots_corriges = []
     morceaux = re.split(r"([A-Za-zÀ-ÖØ-öø-ÿ]+)", texte)
@@ -131,67 +128,56 @@ def corriger_ocr(texte):
     return "".join(mots_corriges)
 
 
-# ----------------------------------
-# Nettoyage complet (corpus ET requetes)
-# ----------------------------------
+# ----------------------------------------
+# Nettoyer un texte (corpus et requêtes)
+# ----------------------------------------
 def nettoyer_texte(texte):
     """
-    Transforme un texte brut en une liste de mots utiles
+    Transforme un texte brut en liste de mots utiles.
     """
-
-    # Enlever les balises <i>, </i> et {\an8}
+    # Balises de mise en forme des sous-titres
     texte = re.sub(r"<[^>]*>", "", texte)
     texte = re.sub(r"\{[^}]*\}", " ", texte)
 
-    # Reparer les fautes d'OCR (pIus -> plus) AVANT les minuscules
     texte = corriger_ocr(texte)
-
-    # Miniscules, puis suppression des accents
     texte = texte.lower()
     texte = supprimer_accents(texte)
 
-    # Enlever les numeros d'episode (3x02, s03e01) : les titres d'episode ecrits
-    # dans les sous-titres ("3x02 - La ballerine en verre") reliaient toutes les
-    # series qui ont une saison 3
+    # Les numéros d'épisode reliaient toutes les séries qui ont une saison 3
     texte = re.sub(r"\b(\d{1,2}x\d{1,2}|s\d{1,2}e\d{1,2})\b", " ", texte)
 
-    # Enlever les adresses des teams de sous-titrage
+    # Adresses des sites de sous-titrage
     texte = re.sub(r"[a-z0-9._-]+\.(com|fr|net|org)", " ", texte)
 
-    # Uniformiser les apostrophes
-    texte = texte.replace("\u2019", "'").replace("`", "'")
+    texte = texte.replace("’", "'").replace("`", "'")
 
-    # Enlever les mots composes AVANT de couper sur l'apostrophe
-    # sinon "quelqu'un" donnerait les faut mots "quelqu" et "un"
+    # Ces mots sont retirés avant de couper sur l'apostrophe, sinon quelqu'un donnerait quelqu et un
     for mot_compose in ["aujourd'hui", "quelqu'un", "quelqu'une",
                         "d'accord", "jusqu'a", "lorsqu'", "puisqu'", "quoiqu'"]:
         texte = texte.replace(mot_compose, " ")
 
-    # Couper les elisions : l'attentat -> attentat
+    # Élisions, l'attentat devient attentat
     texte = re.sub(r"\b[ldjnmtscqu]{1,2}'", " ", texte)
-    # Elision passee par OCR : I'air (= l'air) -> air ; en anglais, I'm, I've
-    # donnent "m", "ve", jetes ensuite car trop courts
+    # Élision mal lue par l'OCR, I'air veut dire l'air
     texte = re.sub(r"\bi'", " ", texte)
 
-    # Apostrophes restantes, a l'interieur d'un mot 
-    # On garde les morceaux 
+    # Pour goa'uld, on garde les morceaux et on ajoute aussi le mot collé goauld
     mot_colles = []
     for mot in re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)+", texte):
         mot_colles.append(mot.replace("'", ""))
     texte = texte + " " + " ".join(mot_colles)
 
-    # Ne garder que les lettres et les chiffres
     texte = re.sub(r"[^a-z0-9]", " ", texte)
 
-    # garder les mots utiles
     mots_utiles = []
     for mot in texte.split():
 
         if mot in STOP_WORDS:
             continue
 
+        # Les nombres comme 42 ou 815 sont gardés, les mots de deux lettres non
         if mot.isdigit():
-            if len(mot) >= 2:        # on garde 42, 815, 1976
+            if len(mot) >= 2:
                 mots_utiles.append(mot)
         elif len(mot) > 2:
             mots_utiles.append(mot)
@@ -199,28 +185,26 @@ def nettoyer_texte(texte):
     return mots_utiles
 
 
-# -------------------------------------------------------
-# Reperer les noms propres (pour la recommandation)
-# -------------------------------------------------------
+# ---------------------------------------------------
+# Compter les majuscules (repérer les noms propres)
+# ---------------------------------------------------
 def compter_majuscules(texte, majuscules, minuscules):
     """
-    Pour chaque mot vu au MILIEU d'une phrase, compte combien de fois il a
-    une majuscule et combien de fois il n'en a pas
-    En debut de phrase, tous les mots ont une majuscule : on ne les compte pas
-    Les deux dictionnaires {mot: nombre} se remplissent episode apres episode
-    A faire sur le texte brut : nettoyer_texte met tout en minuscules
+    Compte pour chaque mot vu en milieu de phrase combien de fois il a une majuscule.
+    Les débuts de phrase sont ignorés car tous les mots y ont une majuscule.
+    À faire sur le texte brut, avant le passage en minuscules.
     """
     texte = re.sub(r"<[^>]*>", "", texte)
     texte = re.sub(r"\{[^}]*\}", " ", texte)
-    texte = corriger_ocr(texte)       # sinon "EIIe" compterait comme un nom
+    texte = corriger_ocr(texte)
 
     debut_de_phrase = True
-    # on decoupe en mots ET en ponctuation de fin de phrase (. ! ? … : -)
+    # On découpe en mots et en signes de fin de phrase
     for morceau in re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]+|[.!?…:-]", texte):
         if not morceau[0].isalpha():
             debut_de_phrase = True
             continue
-        # isupper : on ignore les sigles tout en majuscules (FBI, CIA)
+        # Les sigles comme FBI ne sont pas comptés
         if not debut_de_phrase and len(morceau) > 2 and not morceau.isupper():
             mot = supprimer_accents(morceau.lower())
             if morceau[0].isupper():
@@ -230,13 +214,14 @@ def compter_majuscules(texte, majuscules, minuscules):
         debut_de_phrase = False
 
 
+# ----------------------------------------------
+# Choisir les noms propres (majuscule >= 90 %)
+# ----------------------------------------------
 def choisir_noms_propres(majuscules, minuscules, seuil=0.9, nb_min=3):
     """
-    Un mot est un nom propre s'il a une majuscule au milieu d'une phrase
-    au moins 90 % du temps : Scofield (567 fois sur 567), mais pas Dieu
-    (19 286 sur 23 306, soit 83 %) ni Paris (76 %)
-    Un mot vu moins de nb_min fois est ignore : pas assez d'indices
-    Renvoie la liste triee des noms propres
+    Renvoie la liste triée des mots qui ont une majuscule au moins 90 % du temps.
+    Scofield est retenu, Dieu (83 %) et Paris (76 %) ne le sont pas.
+    Un mot vu moins de nb_min fois est ignoré.
     """
     noms = []
     for mot, nb_majuscules in majuscules.items():

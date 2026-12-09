@@ -1,22 +1,24 @@
 # SAE S5.C.01
-# Ecriture de l'index dans la base (tables Mot, Serie, apparait), utilise par main.py
-# Les fonctions ne font pas de commit : c'est main.py qui valide, une fois par serie
+# Écriture de l'index dans les tables Mot, Serie et apparait.
+# Ces fonctions ne valident rien, c'est main.py qui fait un commit par série.
 
 
+# -----------------------------------------------
+# Vider l'ancien index (tables apparait et Mot)
+# -----------------------------------------------
 def vider_index(conn):
     """
-    Efface l'ancien index pour pouvoir relancer le script
-    On ne touche pas a la table Serie : supprimer une serie effacerait
-    aussi ses notes (ON DELETE CASCADE dans Noter)
+    Efface l'ancien index pour pouvoir relancer le script.
+    La table Serie est gardée, car supprimer une série effacerait aussi ses notes.
     """
     conn.execute("DELETE FROM apparait")
     conn.execute("DELETE FROM Mot")
 
 
+# -------------------------------------------
+# Identifiant d'une série (créée si besoin)
+# -------------------------------------------
 def obtenir_ou_creer_serie(conn, titre):
-    """
-    Renvoie l'identifiant de la serie, en la creant si elle n'existe pas encore
-    """
     ligne = conn.execute("SELECT ID_Serie FROM Serie WHERE Titre = ?", (titre,)).fetchone()
     if ligne:
         return ligne[0]
@@ -24,10 +26,10 @@ def obtenir_ou_creer_serie(conn, titre):
     return curseur.lastrowid
 
 
+# ---------------------------------------
+# Identifiant d'un mot (créé si besoin)
+# ---------------------------------------
 def obtenir_ou_creer_mot(conn, libelle, idf_value):
-    """
-    Renvoie l'identifiant du mot, en le creant (avec son idf) s'il n'existe pas encore
-    """
     ligne = conn.execute("SELECT Id_MOT FROM Mot WHERE libelle = ?", (libelle,)).fetchone()
     if ligne:
         return ligne[0]
@@ -35,10 +37,12 @@ def obtenir_ou_creer_mot(conn, libelle, idf_value):
     return curseur.lastrowid
 
 
+# ----------------------------------------------------
+# Enregistrer un mot dans une série (table apparait)
+# ----------------------------------------------------
 def inserer_apparait(conn, id_mot, id_serie, langue, poids, frequence):
     """
-    Enregistre qu'un mot apparait dans une serie : une ligne par couple
-    (mot, serie, langue), avec son poids tf-idf et son nombre d'occurrences
+    Ajoute une ligne par couple mot, série et langue, avec le poids et la fréquence du mot.
     """
     conn.execute(
         "INSERT INTO apparait (fk_MOT, fk_serie, langue, poids, frequence) VALUES (?, ?, ?, ?, ?)",

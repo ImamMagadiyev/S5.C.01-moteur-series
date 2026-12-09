@@ -1,6 +1,6 @@
 # SAE S5.C.01
-# Ecrans des comptes : accueil, connexion, creation de compte
-# Chaque ecran renvoie le nom de l'ecran suivant
+# Écrans d'accueil, de connexion et de création de compte.
+# Chaque écran renvoie le nom de l'écran suivant.
 
 from moteur_series.donnees.comptes import creer_compte, se_connecter
 from moteur_series.interface.terminal import (
@@ -8,6 +8,9 @@ from moteur_series.interface.terminal import (
 )
 
 
+# ----------------------------------
+# Écran d'accueil
+# ----------------------------------
 def ecran_accueil():
     afficher_entete("ACCUEIL", None)
     choix = choisir([
@@ -24,12 +27,16 @@ def ecran_accueil():
         return "menu"
     if choix == "0":
         return "quitter"
-    return "accueil"   # Echap sur l'accueil : rien avant, on reste
+    # Échap sur l'accueil ne mène nulle part
+    return "accueil"
 
 
+# ----------------------------------
+# Écran de connexion
+# ----------------------------------
 def ecran_connexion(conn):
     """
-    Renvoie (ecran suivant, utilisateur) ; utilisateur = (id, pseudo) ou None
+    Renvoie l'écran suivant et l'utilisateur connecté (id, pseudo), ou None.
     """
     afficher_entete("CONNEXION", None)
     print(couleur(" Laissez le pseudo vide pour revenir à l'accueil.", GRIS))
@@ -49,7 +56,7 @@ def ecran_connexion(conn):
         annoncer("Mot de passe incorrect, réessayez.", ROUGE)
         return ("connexion", None)
 
-    # resultat == "inconnu"
+    # Le pseudo n'existe pas
     print()
     print(" " + couleur("Le pseudo « " + pseudo + " » n'existe pas.", ROUGE))
     print()
@@ -65,6 +72,9 @@ def ecran_connexion(conn):
     return ("accueil", None)
 
 
+# ----------------------------------
+# Écran de création de compte
+# ----------------------------------
 def ecran_creer_compte(conn):
     afficher_entete("CRÉER UN COMPTE", None)
     print(couleur(" Laissez le pseudo vide pour revenir à l'accueil.", GRIS))

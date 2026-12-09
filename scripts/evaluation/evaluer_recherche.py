@@ -1,9 +1,7 @@
 # SAE S5.C.01
-# Evaluation du moteur de recherche sur des requetes test
-# pour chaque requete on connait la serie attendue on regarde a quel rang elle sort
-# 20 requetes en francais, puis les memes en anglais (recherche VF + VO)
-# Prerequis base remplie (uv run scripts/preparation/indexation/main.py)
-# Usage uv run scripts/evaluation/evaluer_recherche.py
+# Évaluation du moteur de recherche sur 20 requêtes en français puis les mêmes en anglais.
+# Pour chaque requête, on regarde à quel rang sort la série attendue.
+# Lancement avec uv run scripts/evaluation/evaluer_recherche.py
 
 import os
 import time
@@ -11,7 +9,7 @@ import time
 from moteur_series.config import BASE
 from moteur_series.moteurs.recherche import charger_index, rechercher
 
-# requete, serie attendue
+# Requête et série attendue
 REQUETES_TEST = [
     ("crash avion ile", "lost"),
     ("sorciere magie soeurs", "charmed"),
@@ -35,7 +33,7 @@ REQUETES_TEST = [
     ("porte etoiles goauld", "stargatesg1"),
 ]
 
-# Les memes requetes, traduites en anglais
+# Les mêmes requêtes traduites en anglais
 REQUETES_ANGLAIS = [
     ("plane crash island", "lost"),
     ("witch magic sisters", "charmed"),
@@ -59,14 +57,16 @@ REQUETES_ANGLAIS = [
     ("stargate goauld", "stargatesg1"),
 ]
 
-# Plus grand que le nombre de serie on garde le classement complet
+# Plus grand que le nombre de séries, pour garder le classement complet
 NB_RESULTATS = 200
 
 
+# -----------------------------------------------------------
+# Évaluer une liste de requêtes (rang, top 1, top 3, temps)
+# -----------------------------------------------------------
 def evaluer(titre, requetes, index, index_vo):
     """
-    Lance chaque requete, affiche le rang de la serie attendue,
-    puis le top 1, le top 3 et le temps moyen
+    Affiche le rang de la série attendue pour chaque requête, puis le top 1, le top 3 et le temps moyen.
     """
     print(titre)
     nb_top1 = 0
@@ -78,7 +78,7 @@ def evaluer(titre, requetes, index, index_vo):
         resultats = rechercher(requete, index, NB_RESULTATS, index_vo=index_vo)
         duree_totale = duree_totale + (time.time() - debut)
 
-        # Rang de la serie attendue, 0 si elle n'apparait pas du tout
+        # Le rang vaut 0 si la série attendue n'apparaît pas
         rang = 0
         position = 1
         for titre_serie, score in resultats:

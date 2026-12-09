@@ -1,24 +1,20 @@
 # SAE S5.C.01
-# Lecture des fichiers de sous-titres (.srt) :
-# encodage, extraction des repliques, detection de la langue.
+# Lecture des fichiers de sous-titres (.srt).
+# On gère l'encodage, on garde les répliques et on détecte la langue.
 
 import codecs
 import re
 
 
-# Une ligne qui contient un de ces mots est un credit de la team
-# de sous-titrage, pas une replique
+# Une ligne qui contient un de ces mots est un crédit de sous-titrage
 MOTS_CREDITS = [
     ".com", ".net", ".org", "forom", "presynchro", "relecture",
     "soustitre", "sous-titre", "subtitle", "synchro", "traduction",
     "transcript", "www.",
 ]
 
-# Credits abreges en debut de ligne : "Trad : Travis", "Sync by fant0m",
-# "<font color=...>Sync: ...", "Corrections : ..."
-# - (<[^>]*>|\{[^}]*\}|\W)* saute les balises et la ponctuation du debut
-# - le mot doit etre suivi de ":", "par" ou "by" : sinon une vraie
-#   replique qui commence par "Sync" ou "Trade" serait jetee
+# Crédit abrégé en début de ligne, comme Trad par Travis ou Sync by fant0m.
+# Le mot doit être suivi de deux-points, par ou by pour ne pas jeter une vraie réplique.
 DEBUT_CREDIT = re.compile(
     r"^(<[^>]*>|\{[^}]*\}|\W)*"
     r"(trad|synch?|resynch?|corrections?|relu|adapt|ripped|encoded|subs?)"
@@ -26,15 +22,11 @@ DEBUT_CREDIT = re.compile(
     re.IGNORECASE,
 )
 
-# Une ligne qui commence ou finit par une de ces marques est une parole de
-# chanson ("# I'm lonely #", "♪ Never lonely alone ♪") : souvent laissee en
-# anglais dans la VF, elle rapprochait des series sans rapport (lost, onetreehill)
-# Pas de * : certains fichiers l'utilisent pour de vraies repliques
-# ("*S'il te plait Jin, parle-moi." dans lost), qui etaient jetees a tort
+# Une ligne qui commence ou finit par une de ces marques est une chanson.
+# L'astérisque n'en fait pas partie car certains fichiers l'utilisent pour de vraies répliques.
 MARQUES_CHANSON = "#♪♫¶"
 
-# Mots-outils tres frequents qui n'existent que dans une des deux langues
-# ils servent a reconnaitre la langue d'un fichier en lisant son texte
+# Mots-outils très fréquents propres à chaque langue, utilisés pour la détecter
 MOTS_FRANCAIS = {
     "le", "la", "les", "et", "est", "je", "tu", "vous", "pas", "une",
     "des", "que", "qui", "ce", "il", "elle", "nous", "pour", "dans", "mais",
@@ -48,29 +40,21 @@ MOTS_ANGLAIS = {
 }
 
 
-# ----------------------------------
+# --------------------------------------------
 # Lire un fichier quel que soit son encodage
-# ----------------------------------
-
+# --------------------------------------------
 def lire_fichier(chemin_fichier):
     """
-    Lit un fichier de sous-titres quel que soit son encodage
-    Le corpus melange trois encodages : UTF-16, UTF-8 et cp1252
+    Lit un fichier de sous-titres en UTF-16, UTF-8 ou cp1252.
     """
-    # "rb" = lecture binaire : on recupere les octets bruts,
-    # on choisit nous-memes comment les decoder.
-    # "with" ferme le fichier automatiquement a la fin du bloc.
     with open(chemin_fichier, "rb") as fichier:
         contenu = fichier.read()
 
-    # UTF-16 le fichier commence par une marque speciale (BOM)
+    # Un fichier UTF-16 commence par une marque spéciale
     if contenu.startswith(codecs.BOM_UTF16_LE) or contenu.startswith(codecs.BOM_UTF16_BE):
         return contenu.decode("utf-16", errors="ignore")
 
-    # UTF-8 en premier un fichier cp1252 avec des accents est refuse
-    # par le decodage UTF-8 donc on ne peut pas se tromper
-    # l'inverse est faux cp1252 accepte presque tout et transformerait
-    # "été" (UTF-8) en caractere illisible
+    # UTF-8 est essayé avant cp1252, car cp1252 accepte presque tout et abîmerait les accents
     try:
         return contenu.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -78,13 +62,11 @@ def lire_fichier(chemin_fichier):
 
 
 # ----------------------------------
-# Reconnaitre une ligne de credit
+# Reconnaître une ligne de crédit
 # ----------------------------------
-
 def est_un_credit(ligne):
     """
-    Renvoie True si la ligne est un credit de sous-titrage
-    (adress de site, nom de team...) et non une replique
+    Renvoie True si la ligne est un crédit de sous-titrage et non une réplique.
     """
     ligne_minuscule = ligne.lower()
     for mot in MOTS_CREDITS:
@@ -95,14 +77,12 @@ def est_un_credit(ligne):
     return False
 
 
-# ----------------------------------
-# Reconnaitre une parole de chanson
-# ----------------------------------
-
+# -----------------------------------
+# Reconnaître une parole de chanson
+# -----------------------------------
 def est_une_chanson(ligne):
     """
-    Renvoie True si la ligne est une parole de chanson : elle commence
-    ou finit par # * ♪ ♫ ¶ (une fois les balises <i> et {\\an8} enlevees)
+    Renvoie True si la ligne commence ou finit par une marque de chanson.
     """
     texte = re.sub(r"<[^>]*>|\{[^}]*\}", "", ligne).strip()
     if texte == "":
@@ -111,27 +91,24 @@ def est_une_chanson(ligne):
 
 
 # ----------------------------------
-# Garder seulement les repliques
+# Garder seulement les répliques
 # ----------------------------------
-
 def extraire_repliques(contenu):
     """
-    Garde uniquement les repliques d'un fichier .srt
-    On jette les numeros, les lignes de timecode, les credits et les chansons
-    Renvoie tout le texte de l'episode en une seule chaine
+    Renvoie le texte d'un épisode sans les numéros, les horaires, les crédits et les chansons.
     """
     repliques = []
     for ligne in contenu.splitlines():
         ligne = ligne.strip()
         if ligne == "":
             continue
-        if ligne.isdigit():          # numero du sous-titre : 1, 2, 3...
+        if ligne.isdigit():
             continue
-        if "-->" in ligne:           # timecode : 00:01:02,500 --> 00:01:04,000
+        if "-->" in ligne:
             continue
         if est_un_credit(ligne):
             continue
-        if est_une_chanson(ligne):   # paroles de chanson
+        if est_une_chanson(ligne):
             continue
         repliques.append(ligne)
 
@@ -139,14 +116,12 @@ def extraire_repliques(contenu):
 
 
 # ----------------------------------
-# Deviner la langue d'un episode
+# Deviner la langue d'un épisode
 # ----------------------------------
-
 def detecter_langue(texte):
     """
-    Devine la langue d'un episode en lisant son texte
-    renvoie "vf", "vo", ou None si on peut pas decider
-    (texte trop court, autre langue comme le croate ou le grec...)
+    Renvoie vf, vo ou None si la langue n'est pas reconnue.
+    On lit le texte car les noms de dossiers sont souvent faux.
     """
     mots = re.findall(r"[a-z]+", texte.lower())
     if len(mots) < 100:
@@ -160,8 +135,7 @@ def detecter_langue(texte):
         if mot in MOTS_ANGLAIS:
             nb_anglais = nb_anglais + 1
 
-    # Dans un vrai texte ces mots-outils representent 20 a 30 % des mots
-    # On exige au moins 10 % et deux fois plus que l'autre langue
+    # Il faut au moins 10 % de mots-outils et deux fois plus que l'autre langue
     if nb_francais > 0.10 * len(mots) and nb_francais > 2 * nb_anglais:
         return "vf"
     if nb_anglais > 0.10 * len(mots) and nb_anglais > 2 * nb_francais:
