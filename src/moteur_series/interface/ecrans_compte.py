@@ -1,8 +1,10 @@
 # SAE S5.C.01
-# Écrans d'accueil, de connexion et de création de compte.
+# Écrans d'accueil, de connexion, de création de compte et de gestion du compte.
 # Chaque écran renvoie le nom de l'écran suivant.
 
-from moteur_series.donnees.comptes import creer_compte, se_connecter
+from moteur_series.donnees.comptes import (
+    creer_compte, modifier_mot_de_passe, se_connecter, supprimer_compte,
+)
 from moteur_series.interface.terminal import (
     GRIS, ROUGE, VERT, afficher_entete, annoncer, choisir, couleur, saisir,
 )
@@ -105,3 +107,76 @@ def ecran_creer_compte(conn):
 
     annoncer("Ce pseudo ou cet email est déjà utilisé.", ROUGE)
     return "inscription"
+
+
+# ----------------------------------
+# Écran de gestion du compte
+# ----------------------------------
+def ecran_mon_compte(conn, utilisateur):
+    """
+    Renvoie l'écran suivant et l'utilisateur, qui vaut None si le compte est supprimé.
+    """
+    afficher_entete("MON COMPTE", utilisateur)
+    choix = choisir([
+        ("1", "Changer le mot de passe"),
+        ("2", "Supprimer mon compte"),
+        ("0", "Retour au menu"),
+    ])
+    if choix == "1":
+        changer_mot_de_passe(conn, utilisateur)
+        return ("compte", utilisateur)
+    if choix == "2":
+        return supprimer_mon_compte(conn, utilisateur)
+    return ("menu", utilisateur)
+
+
+# ----------------------------------
+# Changer le mot de passe
+# ----------------------------------
+def changer_mot_de_passe(conn, utilisateur):
+    print()
+    ancien = saisir(" Mot de passe actuel  : ", masque=True)
+    if ancien is None:
+        return
+    nouveau = saisir(" Nouveau mot de passe : ", masque=True)
+    if nouveau is None:
+        return
+    confirmation = saisir(" Confirmation         : ", masque=True)
+    if confirmation is None:
+        return
+
+    if nouveau == "":
+        annoncer("Le nouveau mot de passe ne peut pas être vide.", ROUGE)
+    elif nouveau != confirmation:
+        annoncer("Les deux mots de passe sont différents.", ROUGE)
+    elif modifier_mot_de_passe(conn, utilisateur[0], ancien, nouveau):
+        annoncer("Mot de passe changé.", VERT)
+    else:
+        annoncer("Mot de passe actuel incorrect.", ROUGE)
+
+
+# ----------------------------------
+# Supprimer son compte
+# ----------------------------------
+def supprimer_mon_compte(conn, utilisateur):
+    """
+    Demande une confirmation puis le mot de passe avant de supprimer le compte.
+    """
+    print()
+    print(" " + couleur("Votre compte et toutes vos notes seront supprimés définitivement.", ROUGE))
+    print()
+    choix = choisir([
+        ("1", "Oui, supprimer mon compte"),
+        ("0", "Non, annuler"),
+    ])
+    if choix != "1":
+        return ("compte", utilisateur)
+
+    mdp = saisir(" Mot de passe : ", masque=True)
+    if mdp is None:
+        return ("compte", utilisateur)
+    if supprimer_compte(conn, utilisateur[0], mdp):
+        annoncer("Compte supprimé.", VERT)
+        return ("accueil", None)
+    annoncer("Mot de passe incorrect, le compte n'a pas été supprimé.", ROUGE)
+    return ("compte", utilisateur)

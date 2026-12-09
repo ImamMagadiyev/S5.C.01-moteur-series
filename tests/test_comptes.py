@@ -1,5 +1,6 @@
 from moteur_series.donnees.comptes import (
     hacher_mot_de_passe, verifier_mot_de_passe, creer_compte, se_connecter,
+    modifier_mot_de_passe, supprimer_compte,
 )
 
 # Le fixture conn (base vide en memoire) est dans conftest.py, partage par tous les tests
@@ -79,3 +80,46 @@ def test_pseudo_sensible_a_la_casse(conn):
     creer_compte(conn, "kenny", "k@mail.fr", "azerty")
     assert creer_compte(conn, "Kenny", "k2@mail.fr", "azerty") == True
     assert se_connecter(conn, "KENNY", "azerty") == ("inconnu", None)
+
+
+# ---------------------------------------------------------------
+# Modification et suppression du compte
+# ---------------------------------------------------------------
+
+def test_modifier_mot_de_passe(conn):
+    creer_compte(conn, "kenny", "k@mail.fr", "azerty")
+    _, id_kenny = se_connecter(conn, "kenny", "azerty")
+    assert modifier_mot_de_passe(conn, id_kenny, "azerty", "nouveau") == True
+    # L'ancien mot de passe ne marche plus, le nouveau oui
+    assert se_connecter(conn, "kenny", "azerty") == ("mauvais_mdp", None)
+    assert se_connecter(conn, "kenny", "nouveau") == ("ok", id_kenny)
+
+
+def test_modifier_mot_de_passe_ancien_faux(conn):
+    creer_compte(conn, "kenny", "k@mail.fr", "azerty")
+    _, id_kenny = se_connecter(conn, "kenny", "azerty")
+    assert modifier_mot_de_passe(conn, id_kenny, "faux", "nouveau") == False
+    assert se_connecter(conn, "kenny", "azerty") == ("ok", id_kenny)
+
+
+def test_supprimer_compte_et_ses_notes(conn):
+    creer_compte(conn, "kenny", "k@mail.fr", "azerty")
+    creer_compte(conn, "imam", "i@mail.fr", "azerty")
+    _, id_kenny = se_connecter(conn, "kenny", "azerty")
+    _, id_imam = se_connecter(conn, "imam", "azerty")
+    conn.execute("INSERT INTO Serie (Titre) VALUES ('lost')")
+    conn.execute("INSERT INTO Noter (fk_serie, fk_utilisateur, note) VALUES (1, ?, 5)", (id_kenny,))
+    conn.execute("INSERT INTO Noter (fk_serie, fk_utilisateur, note) VALUES (1, ?, 2)", (id_imam,))
+
+    assert supprimer_compte(conn, id_kenny, "azerty") == True
+    assert se_connecter(conn, "kenny", "azerty") == ("inconnu", None)
+    # Les notes de kenny ont disparu, celles d'imam sont toujours là
+    notes = conn.execute("SELECT fk_utilisateur FROM Noter").fetchall()
+    assert notes == [(id_imam,)]
+
+
+def test_supprimer_compte_mauvais_mot_de_passe(conn):
+    creer_compte(conn, "kenny", "k@mail.fr", "azerty")
+    _, id_kenny = se_connecter(conn, "kenny", "azerty")
+    assert supprimer_compte(conn, id_kenny, "faux") == False
+    assert se_connecter(conn, "kenny", "azerty") == ("ok", id_kenny)

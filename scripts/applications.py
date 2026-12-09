@@ -8,7 +8,9 @@ import time
 
 from moteur_series.donnees.base import connexion
 from moteur_series.config import BASE
-from moteur_series.interface.ecrans_compte import ecran_accueil, ecran_connexion, ecran_creer_compte
+from moteur_series.interface.ecrans_compte import (
+    ecran_accueil, ecran_connexion, ecran_creer_compte, ecran_mon_compte,
+)
 from moteur_series.interface.ecrans_notes import ecran_mes_recommandations, ecran_noter
 from moteur_series.interface.ecrans_series import ecran_recherche, ecran_similaires, ecran_toutes_series
 from moteur_series.interface.terminal import (
@@ -35,6 +37,7 @@ def ecran_menu(utilisateur):
     else:
         options.append(("4", "Noter une série"))
         options.append(("5", "Mes recommandations"))
+        options.append(("6", "Mon compte"))
         options.append(("0", "Se déconnecter"))
 
     choix = choisir(options)
@@ -48,6 +51,8 @@ def ecran_menu(utilisateur):
         return "noter"
     if choix == "5":
         return "recommandations"
+    if choix == "6":
+        return "compte"
     # 0 ou Échap ramène à l'accueil, ce qui déconnecte l'utilisateur
     if utilisateur is not None:
         annoncer("Vous êtes déconnecté.", GRIS)
@@ -110,6 +115,8 @@ def main():
             ecran = ecran_noter(conn, similarites, utilisateur)
         elif ecran == "recommandations":
             ecran = ecran_mes_recommandations(conn, similarites, utilisateur)
+        elif ecran == "compte":
+            ecran, utilisateur = ecran_mon_compte(conn, utilisateur)
 
     conn.close()
     print(couleur(" Au revoir !", CYAN))

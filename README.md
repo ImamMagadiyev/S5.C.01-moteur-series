@@ -41,7 +41,8 @@ uv run scripts/applications.py
 
 Sans compte : recherche par mots-clés (en français ou en anglais), séries similaires, liste de toutes les séries
 avec leur note moyenne. Avec un compte : noter une série (1 à 5, 0 pour supprimer
-la note) et recevoir des recommandations selon ses notes. Échap revient en arrière.
+la note), recevoir des recommandations selon ses notes, changer son mot de passe ou
+supprimer son compte et ses notes (menu « Mon compte »). Échap revient en arrière.
 
 ## Tests et évaluation
 

@@ -80,3 +80,53 @@ def se_connecter(conn, pseudo, mot_de_passe):
     if verifier_mot_de_passe(mot_de_passe, stocke):
         return ("ok", id_utilisateur)
     return ("mauvais_mdp", None)
+
+
+# ------------------------------------------
+# Vérifier le mot de passe d'un compte
+# ------------------------------------------
+def mot_de_passe_correct(conn, id_utilisateur, mot_de_passe):
+    """
+    Renvoie True si le mot de passe est celui du compte.
+    """
+    ligne = conn.execute(
+        "SELECT mot_de_passe FROM utilisateur WHERE Id_utilisateur = ?",
+        (id_utilisateur,),
+    ).fetchone()
+    if ligne is None:
+        return False
+    return verifier_mot_de_passe(mot_de_passe, ligne[0])
+
+
+# ----------------------------------
+# Changer le mot de passe
+# ----------------------------------
+def modifier_mot_de_passe(conn, id_utilisateur, ancien, nouveau):
+    """
+    Renvoie True si le mot de passe est changé, False si l'ancien est faux.
+    """
+    if not mot_de_passe_correct(conn, id_utilisateur, ancien):
+        return False
+    conn.execute(
+        "UPDATE utilisateur SET mot_de_passe = ? WHERE Id_utilisateur = ?",
+        (hacher_mot_de_passe(nouveau), id_utilisateur),
+    )
+    conn.commit()
+    return True
+
+
+# ----------------------------------
+# Supprimer un compte
+# ----------------------------------
+def supprimer_compte(conn, id_utilisateur, mot_de_passe):
+    """
+    Supprime le compte et toutes ses notes.
+    Renvoie False sans rien supprimer si le mot de passe est faux.
+    """
+    if not mot_de_passe_correct(conn, id_utilisateur, mot_de_passe):
+        return False
+    # Les notes sont supprimées d'abord, car elles font référence au compte
+    conn.execute("DELETE FROM Noter WHERE fk_utilisateur = ?", (id_utilisateur,))
+    conn.execute("DELETE FROM utilisateur WHERE Id_utilisateur = ?", (id_utilisateur,))
+    conn.commit()
+    return True
