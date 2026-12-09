@@ -18,6 +18,9 @@ def test_est_un_credit():
     assert est_un_credit("www.addic7ed.com") == True
     assert est_un_credit("Trad : Travis") == True
     assert est_un_credit("<i>Sync by fant0m</i>") == True
+    assert est_un_credit("TVS - TITRA FILM") == True
+    assert est_un_credit("SDI Media Group") == True
+    assert est_un_credit("<i>Sous-titrage</i> :") == True
     assert est_un_credit("Bonjour Marie") == False
 
 
