@@ -1,18 +1,16 @@
 # SAE S5.C.01
-# Tous les chemins du projet sont definis ici et seulement ici 
-# Les scripts et les modules les iimportent
+# Tous les chemins du projet sont définis ici et nulle part ailleurs.
+
 import os
 
-# Dossier racine du projet 
+# Dossier racine du projet, trois niveaux au-dessus de ce fichier
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-
-# Donnes (dossier non versionne, tout y est regenerable)
+# Le dossier data n'est pas versionné, tout son contenu peut être regénéré
 DOSSIER_DATA = os.path.join(RACINE, "data")
-CORPUS = os.path.join(DOSSIER_DATA, "sous-titres")          # corpus brut (.srt)
-CORPUS_PROPRE = os.path.join(DOSSIER_DATA, "corpus_propre") # un .txt par serie et par langue
-BASE = os.path.join(DOSSIER_DATA, "series.db")
+CORPUS = os.path.join(DOSSIER_DATA, "sous-titres")              # sous-titres bruts (.srt)
+CORPUS_PROPRE = os.path.join(DOSSIER_DATA, "corpus_propre")     # un fichier de mots par série et par langue
+BASE = os.path.join(DOSSIER_DATA, "db", "series.db")            # index, comptes et notes
+NOMS_PROPRES = os.path.join(DOSSIER_DATA, "noms_propres.txt")   # écrit par nettoyage.py
 
-
-# Script de creation de la base
 SCRIPT_SQL = os.path.join(RACINE, "modele_relationnel.sql")

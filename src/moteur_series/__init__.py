@@ -1,2 +1,2 @@
-# Fichier volontairement vide : sa presence fait de moteur_series un paquet Python,
-# ce qui permet d'ecrire par exemple : from moteur_series.texte import nettoyer_texte
+# SAE S5.C.01
+# Paquet du moteur de séries, réparti en sous-paquets donnees, traitement, moteurs et interface.

@@ -1,13 +1,13 @@
 # SAE S5.C.01
-# Nettoie les sous-titres du corpus et ecrit un fichier texte
-# par serie et par langue dans data/corpus_propre
-# Usage : uv run scripts/nettoyage.py
+# Nettoie les sous-titres et écrit un fichier de mots par série et par langue dans data/corpus_propre.
+# Écrit aussi la liste des noms propres utilisée par la recommandation.
+# Lancement avec uv run scripts/preparation/nettoyage.py
 
 import os
 
-from moteur_series.config import CORPUS, CORPUS_PROPRE
-from moteur_series.sous_titres import detecter_langue, extraire_repliques, lire_fichier
-from moteur_series.texte import nettoyer_texte
+from moteur_series.config import CORPUS, CORPUS_PROPRE, NOMS_PROPRES
+from moteur_series.traitement.sous_titres import detecter_langue, extraire_repliques, lire_fichier
+from moteur_series.traitement.texte import choisir_noms_propres, compter_majuscules, nettoyer_texte
 
 
 print("Corpus :", CORPUS)
@@ -17,6 +17,9 @@ if not os.path.exists(CORPUS_PROPRE):
 
 nombre_series = 0
 fichiers_ignores = []
+# Compteurs utilisés pour repérer les noms propres dans la VF
+majuscules = {}
+minuscules = {}
 
 for serie in sorted(os.listdir(CORPUS)):
 
@@ -26,17 +29,15 @@ for serie in sorted(os.listdir(CORPUS)):
 
     mots_vf = []
     mots_vo = []
-    # Un ensemble (set) plutot qu'une liste le test "in" est immediat
     episodes_deja_lus = set()
 
-    # Parcourir tous les sous-dossiers de la serie
+    # L'arborescence change d'une série à l'autre, on parcourt donc tous les sous-dossiers
     for chemin, dossiers, fichiers in os.walk(dossier_serie):
         for fichier in fichiers:
 
             if not fichier.lower().endswith(".srt"):
                 continue
 
-            # Lire le fichier (UTF-16, UTF-8 ou cp1252 selon les fichiers)
             chemin_fichier = os.path.join(chemin, fichier)
             try:
                 contenu = lire_fichier(chemin_fichier)
@@ -44,20 +45,16 @@ for serie in sorted(os.listdir(CORPUS)):
                 print("  ERREUR lecture", chemin_fichier, ":", erreur)
                 continue
 
-            # Garder uniquement les repliques
             texte_episode = extraire_repliques(contenu)
 
-            # La langue se lit dans le TEXTE, pas dans le nom du dossier :
-            # les noms de dossiers et de fichiers sont souvent faux
-            # (fichiers anglais dans des dossiers VF, et inversement).
+            # La langue est lue dans le texte, car les noms de dossiers sont souvent faux
             langue = detecter_langue(texte_episode)
             if langue is None:
                 fichiers_ignores.append(chemin_fichier)
                 continue
 
-            # Meme episode en plusieurs versions : on n'en garde qu'une.
-            # La cle contient la langue pour ne pas jeter la VO d'un
-            # episode parce que sa VF porte le meme nom de fichier.
+            # Un même épisode existe souvent en plusieurs versions, on n'en garde qu'une.
+            # La langue fait partie de la clé pour garder à la fois la VF et la VO.
             cle = (langue, fichier.lower())
             if cle in episodes_deja_lus:
                 continue
@@ -65,15 +62,13 @@ for serie in sorted(os.listdir(CORPUS)):
 
             mots_episode = nettoyer_texte(texte_episode)
 
-            # extend ajoute a la fin de la liste existante.
-            # "mots_vf = mots_vf + mots_episode" recopiait toute la liste
-            # a chaque episode, ce qui devenait tres lent.
+            # extend évite de recopier toute la liste à chaque épisode
             if langue == "vf":
                 mots_vf.extend(mots_episode)
+                compter_majuscules(texte_episode, majuscules, minuscules)
             else:
                 mots_vo.extend(mots_episode)
 
-    # Ecrire le resultat
     if len(mots_vf) == 0 and len(mots_vo) == 0:
         print(serie, ": aucun sous-titre exploitable")
         continue
@@ -99,3 +94,10 @@ print()
 print(len(fichiers_ignores), "fichiers ignores (langue non reconnue ou texte trop court) :")
 for chemin_fichier in fichiers_ignores:
     print("   ", os.path.relpath(chemin_fichier, CORPUS))
+
+# Un nom propre par ligne
+noms_propres = choisir_noms_propres(majuscules, minuscules)
+with open(NOMS_PROPRES, "w", encoding="utf-8") as sortie:
+    sortie.write("\n".join(noms_propres))
+print()
+print(len(noms_propres), "noms propres reperes. Sortie :", NOMS_PROPRES)
