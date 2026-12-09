@@ -11,6 +11,9 @@ MOTS_CREDITS = [
     ".com", ".net", ".org", "forom", "presynchro", "relecture",
     "soustitre", "sous-titre", "subtitle", "synchro", "traduction",
     "transcript", "www.",
+    # Sociétés de sous-titrage qui signent chaque épisode.
+    # Sans elles, Les Soprano et Friends se ressemblaient par leurs crédits.
+    "titrage", "titra film", "sdi media",
 ]
 
 # Crédit abrégé en début de ligne, comme Trad par Travis ou Sync by fant0m.
