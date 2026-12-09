@@ -29,7 +29,9 @@ DEBUT_CREDIT = re.compile(
 # Une ligne qui commence ou finit par une de ces marques est une parole de
 # chanson ("# I'm lonely #", "♪ Never lonely alone ♪") : souvent laissee en
 # anglais dans la VF, elle rapprochait des series sans rapport (lost, onetreehill)
-MARQUES_CHANSON = "#*♪♫¶"
+# Pas de * : certains fichiers l'utilisent pour de vraies repliques
+# ("*S'il te plait Jin, parle-moi." dans lost), qui etaient jetees a tort
+MARQUES_CHANSON = "#♪♫¶"
 
 # Mots-outils tres frequents qui n'existent que dans une des deux langues
 # ils servent a reconnaitre la langue d'un fichier en lisant son texte
@@ -129,7 +131,7 @@ def extraire_repliques(contenu):
             continue
         if est_un_credit(ligne):
             continue
-        if est_une_chanson(ligne):   # paroles de chanson, souvent en anglais
+        if est_une_chanson(ligne):   # paroles de chanson
             continue
         repliques.append(ligne)
 

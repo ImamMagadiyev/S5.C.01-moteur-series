@@ -6,21 +6,28 @@
 from moteur_series.config import CORPUS_PROPRE
 from corpus import charger_corpus
 from tfidf import calculer_document_frequencies, top_mots_serie
-from database import  vider_index, obtenir_ou_creer_serie, obtenir_ou_creer_mot, inserer_apparait
+from database import vider_index, obtenir_ou_creer_serie, obtenir_ou_creer_mot, inserer_apparait
 from moteur_series.donnees.base import connexion
 
+
 def peupler_langue(conn, corpus, langue, id_series):
+    """
+    Indexe toutes les series d'une langue ("vf" ou "vo") :
+    calcule le tf-idf de chaque mot et remplit les tables Mot et apparait
+    """
     document_frequencies = calculer_document_frequencies(corpus)
     nb_documents = len(corpus)
     for nom_serie, mots in corpus.items():
         id_serie = id_series[nom_serie]
         # n=None : on garde TOUS les mots de la série, sinon la recherche
+        # ne trouverait pas les mots rares (souvent les plus utiles)
         mots_serie = top_mots_serie(mots, document_frequencies, nb_documents, n=None)
         for mot, poids, frequence, idf_score in mots_serie:
             id_mot = obtenir_ou_creer_mot(conn, mot, idf_score)
             inserer_apparait(conn, id_mot, id_serie, langue, poids, frequence)
         conn.commit()
         print(f"{langue} - {nom_serie} : {len(mots_serie)} mots insérés")
+
 
 def main():
     corpus_vf = charger_corpus(CORPUS_PROPRE, "vf.txt")
@@ -40,6 +47,7 @@ def main():
 
     conn.close()
     print("Indexation terminée.")
+
 
 if __name__ == "__main__":
     main()

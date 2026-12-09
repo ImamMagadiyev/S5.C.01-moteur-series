@@ -273,6 +273,24 @@ def supprimer_note(conn, id_utilisateur, titre):
     return curseur.rowcount > 0
 
 
+def lister_series(conn):
+    """
+    Renvoie toutes les series de la base, par ordre alphabetique :
+    [(titre, note moyenne, nombre de notes), ...]
+    La moyenne porte sur les notes de TOUS les utilisateurs (table Noter)
+    Elle vaut None si personne n'a encore note la serie
+    """
+    # LEFT JOIN : une serie sans aucune note apparait quand meme (avec 0 note).
+    # COUNT(Noter.note) ne compte pas les NULL, donc 0 pour une serie non notee
+    lignes = conn.execute(
+        "SELECT Serie.Titre, AVG(Noter.note), COUNT(Noter.note) FROM Serie"
+        " LEFT JOIN Noter ON Noter.fk_serie = Serie.ID_Serie"
+        " GROUP BY Serie.ID_Serie"
+        " ORDER BY Serie.Titre"
+    )
+    return lignes.fetchall()
+
+
 def recommander_selon_notes(notes, similarites, nb_resultats=10):
     """
     notes : {titre: note de 1 a 5} donnees par un utilisateur

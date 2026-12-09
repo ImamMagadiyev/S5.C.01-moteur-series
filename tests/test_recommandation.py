@@ -4,7 +4,7 @@ import pytest
 
 from moteur_series.moteurs.recommandation import (
     calculer_similarites, series_similaires, suggerer_titres,
-    recommander_selon_notes, noter_serie,
+    recommander_selon_notes, noter_serie, lister_series,
 )
 
 # a et b ont le meme vecteur, c n'a aucun mot en commun avec eux
@@ -75,3 +75,16 @@ def test_noter_serie_note_invalide(conn):
     preparer(conn)
     with pytest.raises(sqlite3.IntegrityError):
         noter_serie(conn, 1, "lost", 6)
+
+
+# La moyenne porte sur tous les utilisateurs, et une serie
+# jamais notee apparait quand meme (moyenne None, 0 note)
+def test_lister_series(conn):
+    conn.execute("INSERT INTO Serie (Titre) VALUES ('lost'), ('dexter')")
+    conn.execute(
+        "INSERT INTO utilisateur (pseudo, email, mot_de_passe)"
+        " VALUES ('a', 'a@a.fr', 'x'), ('b', 'b@b.fr', 'x')"
+    )
+    noter_serie(conn, 1, "lost", 5)
+    noter_serie(conn, 2, "lost", 2)
+    assert lister_series(conn) == [("dexter", None, 0), ("lost", 3.5, 2)]
