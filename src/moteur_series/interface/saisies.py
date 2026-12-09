@@ -1,16 +1,18 @@
 # SAE S5.C.01
-# Questions posees a l'utilisateur, communes a plusieurs ecrans :
-# nom d'une serie, note de 1 a 5, noter une serie parmi des resultats
+# Questions posées à l'utilisateur et communes à plusieurs écrans.
 
 from moteur_series.interface.terminal import GRIS, JAUNE, ROUGE, VERT, couleur, saisir
 from moteur_series.moteurs.recommandation import noter_serie, suggerer_titres
 from moteur_series.traitement.texte import normaliser_titre
 
 
+# ----------------------------------
+# Demander le nom d'une série
+# ----------------------------------
 def demander_titre(similarites, invite):
     """
-    Demande le nom d'une serie jusqu'a ce qu'il corresponde a une serie connue
-    Renvoie le titre tel qu'il est dans la base, ou None si Echap ou ligne vide
+    Redemande le nom d'une série jusqu'à ce qu'il soit connu.
+    Renvoie le titre de la base, ou None si Échap ou ligne vide.
     """
     while True:
         saisie = saisir(couleur(invite, JAUNE))
@@ -27,25 +29,36 @@ def demander_titre(similarites, invite):
             print(" " + couleur("Série inconnue.", ROUGE))
 
 
-def demander_note():
+# ----------------------------------
+# Demander une note de 1 à 5
+# ----------------------------------
+def demander_note(accepter_zero=False):
     """
-    Redemande tant que la saisie n'est pas un entier de 1 a 5
-    Renvoie la note, ou None si Echap
+    Redemande tant que la saisie n'est pas une note de 1 à 5.
+    Avec accepter_zero, 0 est aussi accepté pour supprimer la note.
+    Renvoie None si Échap.
     """
+    autorisees = ["1", "2", "3", "4", "5"]
+    invite = " Note de 1 à 5 : "
+    if accepter_zero:
+        autorisees.append("0")
+        invite = " Note de 1 à 5 (0 pour supprimer la note) : "
     while True:
-        saisie = saisir(couleur(" Note de 1 à 5 : ", JAUNE))
+        saisie = saisir(couleur(invite, JAUNE))
         if saisie is None:
             return None
-        if saisie in ["1", "2", "3", "4", "5"]:
+        if saisie in autorisees:
             return int(saisie)
         print(" " + couleur("La note doit être un nombre entier de 1 à 5.", ROUGE))
 
 
+# -------------------------------------------------
+# Proposer de noter une série parmi les résultats
+# -------------------------------------------------
 def proposer_de_noter(conn, utilisateur, resultats):
     """
-    Apres une liste de resultats [(titre, score), ...] : propose de noter les
-    series affichees en tapant leur numero (seulement si l'utilisateur est connecte)
-    Renvoie True si au moins une note a ete enregistree
+    Propose à un utilisateur connecté de noter une des séries affichées.
+    Renvoie True si au moins une note a été enregistrée.
     """
     if utilisateur is None or len(resultats) == 0:
         return False
@@ -54,12 +67,11 @@ def proposer_de_noter(conn, utilisateur, resultats):
         saisie = saisir(couleur(" Numéro de la série à noter (Entrée pour continuer) : ", JAUNE))
         if saisie is None or saisie == "":
             return a_note
-        # isdecimal() avant int() : "abc", "-1" ou "²" ne font pas planter le programme
-        # (isdigit() accepte "²", que int() refuse)
+        # isdecimal évite que int() plante sur une saisie comme abc ou -1
         if not saisie.isdecimal() or int(saisie) < 1 or int(saisie) > len(resultats):
             print(" " + couleur("Tapez un numéro entre 1 et " + str(len(resultats)) + ", ou Entrée.", ROUGE))
             continue
-        titre = resultats[int(saisie) - 1][0]   # la liste commence a 0, l'affichage a 1
+        titre = resultats[int(saisie) - 1][0]
         note = demander_note()
         if note is None:
             print(couleur(" Note annulée.", GRIS))

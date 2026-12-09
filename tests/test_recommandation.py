@@ -4,7 +4,7 @@ import pytest
 
 from moteur_series.moteurs.recommandation import (
     calculer_similarites, series_similaires, suggerer_titres,
-    recommander_selon_notes, noter_serie,
+    recommander_selon_notes, noter_serie, lister_series,
 )
 
 # a et b ont le meme vecteur, c n'a aucun mot en commun avec eux
@@ -25,7 +25,8 @@ def test_calculer_similarites():
 # et une serie inconnue renvoie une liste vide
 def test_series_similaires():
     sim = calculer_similarites(VECTEURS)
-    assert series_similaires("a", sim) == [("b", 1.0), ("c", -0.5)]
+    # scores en pourcentage : la plus proche vaut 100, la moins proche 0
+    assert series_similaires("a", sim) == [("b", 100.0), ("c", 0.0)]
     assert series_similaires("zz", sim) == []
 
 
@@ -47,8 +48,9 @@ def test_recommander_selon_notes():
     }
     resultats = recommander_selon_notes({"lost": 5, "charmed": 1}, sim)
     assert [titre for titre, _ in resultats] == ["fringe", "buffy"]
-    assert resultats[0][1] == pytest.approx(1.8)
-    assert resultats[1][1] == pytest.approx(-1.6)
+    # scores bruts 1.8 et -1.6, ramenes en pourcentage : 100 et 0
+    assert resultats[0][1] == pytest.approx(100)
+    assert resultats[1][1] == pytest.approx(0)
     # une note de 3 est neutre : aucune recommandation
     assert recommander_selon_notes({"lost": 3}, sim) == []
 
@@ -73,3 +75,16 @@ def test_noter_serie_note_invalide(conn):
     preparer(conn)
     with pytest.raises(sqlite3.IntegrityError):
         noter_serie(conn, 1, "lost", 6)
+
+
+# La moyenne porte sur tous les utilisateurs, et une serie
+# jamais notee apparait quand meme (moyenne None, 0 note)
+def test_lister_series(conn):
+    conn.execute("INSERT INTO Serie (Titre) VALUES ('lost'), ('dexter')")
+    conn.execute(
+        "INSERT INTO utilisateur (pseudo, email, mot_de_passe)"
+        " VALUES ('a', 'a@a.fr', 'x'), ('b', 'b@b.fr', 'x')"
+    )
+    noter_serie(conn, 1, "lost", 5)
+    noter_serie(conn, 2, "lost", 2)
+    assert lister_series(conn) == [("dexter", None, 0), ("lost", 3.5, 2)]

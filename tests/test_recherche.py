@@ -63,3 +63,18 @@ def test_recherche_normalisation():
         "lycee":   {"xfiles": 0.1},
     }
     assert rechercher("vampire lycee", index) == [("xfiles", 1.5), ("buffy", 1.0)]
+
+# Recherche bilingue : un mot anglais est trouve grace a l'index VO,
+# et un mot present dans les deux langues ne compte pas double :
+# buffy a 1 en VF et 0.25 en VO -> garde 1 (et pas 1.25)
+# trueblood a 0.5 en VF et 1 en VO -> garde 1
+INDEX_VO = {
+    "plane":   {"lost": 2.0},
+    "vampire": {"buffy": 0.1, "trueblood": 0.4},
+}
+
+def test_recherche_bilingue():
+    assert rechercher("plane", INDEX) == []
+    assert rechercher("plane", INDEX, index_vo=INDEX_VO) == [("lost", 1.0)]
+    resultats = rechercher("vampire", INDEX, index_vo=INDEX_VO)
+    assert dict(resultats) == {"buffy": 1.0, "trueblood": 1.0}

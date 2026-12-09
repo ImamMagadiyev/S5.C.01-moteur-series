@@ -1,20 +1,19 @@
 # SAE S5.C.01
-# Outils du terminal : couleurs, saisie au clavier (avec Echap), en-tete, menus
-# Ne connait ni les series ni les comptes : utilise par tous les ecrans
+# Outils du terminal pour les couleurs, la saisie au clavier, l'en-tête et les menus.
+# Ce module ne connaît ni les séries ni les comptes.
 
 import os
 import sys
 
 from getpass import getpass
 
-# msvcrt (Windows seulement) lit le clavier touche par touche : c'est ce qui
-# permet de reconnaitre la touche Echap, que input() ne voit pas
+# msvcrt lit le clavier touche par touche sous Windows, ce qui permet de détecter Échap
 if os.name == "nt":
     import msvcrt
 
 LARGEUR = 52
 
-# Codes couleur ANSI : le terminal les interprete au lieu de les afficher
+# Codes couleur ANSI
 RESET = "\033[0m"
 GRAS = "\033[1m"
 GRIS = "\033[90m"
@@ -23,22 +22,27 @@ VERT = "\033[92m"
 JAUNE = "\033[93m"
 CYAN = "\033[96m"
 
-# L'ecran est efface a chaque page : les messages ("Compte cree", "Mot de passe
-# incorrect"...) sont gardes ici et affiches en haut de la page suivante
+# L'écran est effacé à chaque page, les messages sont donc affichés sur la page suivante
 messages = []
 
 
+# ----------------------------------
+# Mettre un texte en couleur
+# ----------------------------------
 def couleur(texte, code):
     return code + texte + RESET
 
 
+# -----------------------------------------
+# Garder un message pour la page suivante
+# -----------------------------------------
 def annoncer(texte, code):
-    """
-    Garde un message pour l'afficher en haut de la prochaine etape
-    """
     messages.append(couleur(texte, code))
 
 
+# ----------------------------------
+# Effacer l'écran
+# ----------------------------------
 def effacer_ecran():
     if os.name == "nt":
         os.system("cls")
@@ -46,14 +50,15 @@ def effacer_ecran():
         os.system("clear")
 
 
+# -------------------------------------------
+# Lire une saisie au clavier (Échap annule)
+# -------------------------------------------
 def saisir(invite, masque=False):
     """
-    Remplace input() : lit une ligne au clavier, mais la touche Echap annule.
-    Renvoie le texte tape (sans espaces autour), ou None si Echap.
-    masque=True : les caracteres s'affichent en * (mot de passe, non nettoye)
+    Remplace input() et renvoie None si l'utilisateur appuie sur Échap.
+    Avec masque=True, les caractères s'affichent en étoiles.
     """
-    # Hors Windows, ou si la saisie vient d'un fichier (tests) : lecture
-    # normale d'une ligne, sans la touche Echap
+    # Hors Windows ou pendant les tests, on lit simplement une ligne
     if os.name != "nt" or not sys.stdin.isatty():
         if masque and sys.stdin.isatty():
             return getpass(invite)
@@ -65,26 +70,26 @@ def saisir(invite, masque=False):
     print(invite, end="", flush=True)
     texte = ""
     while True:
-        touche = msvcrt.getwch()            # attend une touche, sans Entree
-        if touche == "\r":                  # Entree : la saisie est finie
+        touche = msvcrt.getwch()
+        if touche == "\r":                  # Entrée
             print()
             if masque:
                 return texte
             return texte.strip()
-        if touche == "\x1b":                # Echap : on annule
+        if touche == "\x1b":                # Échap
             print()
             return None
-        if touche == "\x03":                # Ctrl+C : quitter, comme avec input()
+        if touche == "\x03":                # Ctrl+C
             raise KeyboardInterrupt
-        if touche == "\x08":                # Retour arriere : on efface le dernier caractere
+        if touche == "\x08":                # Retour arrière
             if len(texte) > 0:
                 texte = texte[:-1]
                 print("\b \b", end="", flush=True)
             continue
-        if touche in ("\x00", "\xe0"):      # fleches, F1... : envoient 2 codes, on les ignore
+        if touche in ("\x00", "\xe0"):      # Les flèches envoient deux codes
             msvcrt.getwch()
             continue
-        if touche < " ":                    # autres touches de controle (Tab...) : ignorees
+        if touche < " ":                    # Autres touches de contrôle
             continue
         texte = texte + touche
         if masque:
@@ -93,11 +98,12 @@ def saisir(invite, masque=False):
             print(touche, end="", flush=True)
 
 
+# ----------------------------------
+# Afficher l'en-tête d'une page
+# ----------------------------------
 def afficher_entete(titre, utilisateur):
     """
-    Efface l'ecran puis affiche : le cadre du haut, le titre de la page,
-    qui est connecte, et les messages en attente.
-    utilisateur : None ou (id_utilisateur, pseudo)
+    Efface l'écran puis affiche le cadre, le titre, l'utilisateur connecté et les messages.
     """
     effacer_ecran()
     bord = couleur("║", CYAN)
@@ -113,8 +119,7 @@ def afficher_entete(titre, utilisateur):
     else:
         statut = "Connecté : " + utilisateur[1]
         code_statut = VERT
-    # titre a gauche, statut a droite (on aligne AVANT d'ajouter les couleurs,
-    # car les codes ANSI comptent dans len() mais ne s'affichent pas)
+    # On aligne avant d'ajouter les couleurs, car leurs codes comptent dans len()
     espace = LARGEUR - len(titre) - len(statut)
     print(" " + couleur(titre, GRAS + JAUNE) + " " * espace + couleur(statut, code_statut))
     print(" " + couleur("-" * LARGEUR, GRIS))
@@ -127,10 +132,13 @@ def afficher_entete(titre, utilisateur):
     print()
 
 
+# -----------------------------------
+# Afficher un menu et lire le choix
+# -----------------------------------
 def choisir(options):
     """
     Affiche le menu et redemande tant que le choix n'est pas valide.
-    Renvoie la touche choisie, ou None si Echap.
+    Renvoie la touche choisie, ou None si Échap.
     """
     touches = []
     for touche, libelle in options:
@@ -144,10 +152,10 @@ def choisir(options):
         print(" " + couleur("Choix invalide, tapez " + ", ".join(touches) + ".", ROUGE))
 
 
+# -------------------------------------------
+# Afficher une liste de résultats numérotée
+# -------------------------------------------
 def afficher_resultats(resultats):
-    """
-    Affiche une liste [(titre, score), ...] numerotee
-    """
     rang = 1
     for titre, score in resultats:
         numero = couleur(str(rang).rjust(2) + ".", CYAN)

@@ -1,5 +1,7 @@
 # SAE S5.C.01
-# Evaluation de la recommandation "series similaires"
+# Évaluation de la recommandation sur 20 paires de séries qui devraient se ressembler.
+# Affiche aussi les séries proposées le plus souvent.
+# Lancement avec uv run scripts/evaluation/evaluer_recommandation.py
 
 import os 
 import time
@@ -7,7 +9,7 @@ import time
 from moteur_series.config import BASE
 from moteur_series.moteurs.recommandation import calculer_similarites, charger_vecteurs, series_similaires
 
-# series attendue dans ses recommandations
+# Série de départ et série attendue dans ses recommandations
 PAIRES_TEST = [
     ("buffy", "angel"),
     ("angel", "buffy"),
@@ -31,7 +33,7 @@ PAIRES_TEST = [
     ("90210", "melroseplace"),
 ]
 
-# Plus grand que le nombre de series on garde le classement complet 
+# Plus grand que le nombre de séries, pour garder le classement complet
 NB_RESULTATS = 200
 
 if not os.path.exists(BASE):
@@ -46,16 +48,16 @@ similarites = calculer_similarites(vecteurs)
 print(len(similarites), "series pretes en", round(time.time() - debut, 1), "s")
 print()
 
-# ---------------------------------------------------------
-# 1. Paires attendues
-# ---------------------------------------------------------
+# ----------------------------------
+# Rang de la série attendue
+# ----------------------------------
 nb_top1 = 0
 nb_top5 = 0
 
 for serie, attendue in PAIRES_TEST:
     resultats = series_similaires(serie, similarites, NB_RESULTATS)
 
-    # Rang de la serie attendue, 0 si elle n'apparait pas
+    # Le rang vaut 0 si la série attendue n'apparaît pas
     rang = 0
     position = 1
     for titre, similarite in resultats:
@@ -86,9 +88,9 @@ print()
 print(f"TOP 1 : {nb_top1}/{nb} ({100 * nb_top1 / nb:.0f} %)")
 print(f"TOP 5 : {nb_top5}/{nb} ({100 * nb_top5 / nb:.0f} %)")
 
-# ---------------------------------------------------------
-# 2. Series "aimants" : on calcule le top 5 de TOUTES les series
-# ---------------------------------------------------------
+# -----------------------------------------------------------
+# Séries proposées le plus souvent dans le top 5 des autres
+# -----------------------------------------------------------
 print()
 print("Calcul des recommandations de toutes les series...")
 debut = time.time()

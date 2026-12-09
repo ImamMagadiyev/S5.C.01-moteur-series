@@ -1,6 +1,7 @@
 # SAE S5.C.01
-# Extrait les archives .zip du corpus dans data/sous-titres
-# Usage : uv run scripts/preparation/extraction.py
+# Extrait les archives .zip du corpus dans data/sous-titres.
+# Certaines archives en contiennent d'autres, on recommence donc tant qu'il reste à extraire.
+# Lancement avec uv run scripts/preparation/extraction.py
 
 import os
 import zipfile
@@ -14,20 +15,20 @@ erreurs = []
 
 for passe in range(1, 6):
 
-    # Chercher tous les fichiers .zip du corpus
     archives = []
     for chemin, dossiers, fichiers in os.walk(CORPUS):
         for fichier in fichiers:
             if fichier.lower().endswith(".zip"):
                 archives.append(os.path.join(chemin, fichier))
 
-    # Extraire celles qui ne l'ont pas encore ete
     extraites = 0
     for archive in archives:
 
-        destination = archive[:-4]          # le meme nom, sans le ".zip"
+        # Chaque archive est extraite dans un dossier du même nom
+        destination = archive[:-4]
 
-        if os.path.exists(destination):     # deja extraite, on passe
+        # Une archive déjà extraite est ignorée, le script peut donc être relancé
+        if os.path.exists(destination):
             continue
 
         try:
@@ -40,7 +41,6 @@ for passe in range(1, 6):
     print("Passe", passe, ":", extraites, "archives extraites")
     total = total + extraites
 
-    # Plus rien a extraire, on arrete
     if extraites == 0:
         break
 

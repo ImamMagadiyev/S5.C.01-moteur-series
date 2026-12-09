@@ -28,6 +28,8 @@ def test_est_une_chanson():
     assert est_une_chanson("<i># I am lonely #</i>") == True
     assert est_une_chanson(r"{\an8}♪ la la") == True
     assert est_une_chanson("Il est #1") == False
+    # l'asterisque n'est pas une marque de chanson : vraie replique dans lost
+    assert est_une_chanson("*S'il te plait Jin, parle-moi.") == False
     assert est_une_chanson("Bonjour") == False
     assert est_une_chanson("") == False
 
