@@ -5,9 +5,7 @@
 import time
 
 from moteur_series.interface.saisies import demander_titre, proposer_de_noter
-from moteur_series.interface.terminal import (
-    GRAS, GRIS, JAUNE, ROUGE, afficher_entete, afficher_resultats, couleur, saisir,
-)
+from moteur_series.interface.terminal import (GRAS, GRIS, JAUNE, ROUGE, afficher_entete, afficher_resultats, couleur, saisir,)
 from moteur_series.moteurs.recherche import rechercher
 from moteur_series.moteurs.recommandation import lister_series, series_similaires
 

@@ -8,14 +8,10 @@ import time
 
 from moteur_series.donnees.base import connexion
 from moteur_series.config import BASE
-from moteur_series.interface.ecrans_compte import (
-    ecran_accueil, ecran_connexion, ecran_creer_compte, ecran_mon_compte,
-)
+from moteur_series.interface.ecrans_compte import (ecran_accueil, ecran_connexion, ecran_creer_compte, ecran_mon_compte,)
 from moteur_series.interface.ecrans_notes import ecran_mes_recommandations, ecran_noter
 from moteur_series.interface.ecrans_series import ecran_recherche, ecran_similaires, ecran_toutes_series
-from moteur_series.interface.terminal import (
-    CYAN, GRIS, ROUGE, afficher_entete, annoncer, choisir, couleur,
-)
+from moteur_series.interface.terminal import (CYAN, GRIS, ROUGE, afficher_entete, annoncer, choisir, couleur,)
 from moteur_series.moteurs.recherche import charger_index
 from moteur_series.moteurs.recommandation import calculer_similarites, charger_vecteurs
 
