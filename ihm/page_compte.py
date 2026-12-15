@@ -31,7 +31,7 @@ def formulaire_connexion(conn):
     elif resultat == "mauvais_mdp":
         st.error("Mot de passe incorrect, réessayez.")
     else:
-        st.error("Le pseudo « " + pseudo + " » n'existe pas. Créez un compte à droite.")
+        st.error("Le pseudo « " + pseudo + " » n'existe pas. Créez-le avec le formulaire « Créer un compte ».")
 
 
 # ----------------------------------

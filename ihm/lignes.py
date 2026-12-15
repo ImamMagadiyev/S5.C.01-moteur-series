@@ -80,23 +80,25 @@ def afficher_lignes(resultats, utilisateur, cle):
         notes = charger_notes(utilisateur[0])
 
     meilleur = resultats[0][1]
-    for rang, (titre, score) in enumerate(resultats, start=1):
-        if meilleur > 0:
-            part = score / meilleur
-        else:
-            part = 0
-        col_rang, col_nom, col_barre, col_pct, col_note = st.columns(
-            [0.5, 4, 2.5, 1, 1.8], vertical_alignment="center")
-        col_rang.write(str(rang))
-        if rang == 1:
-            col_nom.write("**" + joli_titre(titre) + "**")
-        else:
-            col_nom.write(joli_titre(titre))
-        col_barre.progress(part)
-        col_pct.write(f"{part * 100:.0f} %")
-        if utilisateur is not None:
-            with col_note:
-                bouton_noter(utilisateur, titre, notes.get(titre), cle + "_" + titre)
+    # La clé « resultats_... » permet à style.css de placer les lignes sur téléphone
+    with st.container(key="resultats_" + cle):
+        for rang, (titre, score) in enumerate(resultats, start=1):
+            if meilleur > 0:
+                part = score / meilleur
+            else:
+                part = 0
+            col_rang, col_nom, col_barre, col_pct, col_note = st.columns(
+                [0.5, 4, 2.5, 1, 1.8], vertical_alignment="center")
+            col_rang.write(str(rang))
+            if rang == 1:
+                col_nom.write("**" + joli_titre(titre) + "**")
+            else:
+                col_nom.write(joli_titre(titre))
+            col_barre.progress(part)
+            col_pct.write(f"{part * 100:.0f} %")
+            if utilisateur is not None:
+                with col_note:
+                    bouton_noter(utilisateur, titre, notes.get(titre), cle + "_" + titre)
 
     if utilisateur is None:
         st.caption("Connectez-vous (menu à gauche) pour noter ces séries.")

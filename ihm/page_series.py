@@ -57,20 +57,22 @@ def page_toutes(conn):
     filtre = filtre.lower().replace(" ", "")
 
     nb_affichees = 0
-    for titre, moyenne, nb_notes in lister_series(conn):
-        if filtre not in titre:
-            continue
-        nb_affichees = nb_affichees + 1
-        col_nom, col_moyenne, col_nb = st.columns([4, 1.5, 1.5], vertical_alignment="center")
-        col_nom.write(joli_titre(titre))
-        if nb_notes == 0:
-            col_moyenne.caption("pas encore notée")
-        else:
-            col_moyenne.write(f"★ {moyenne:.1f}".replace(".", ","))
-            if nb_notes == 1:
-                col_nb.caption("1 note")
+    # La clé « liste_... » garde chaque série sur une ligne sur téléphone (style.css)
+    with st.container(key="liste_toutes"):
+        for titre, moyenne, nb_notes in lister_series(conn):
+            if filtre not in titre:
+                continue
+            nb_affichees = nb_affichees + 1
+            col_nom, col_moyenne, col_nb = st.columns([4, 1.5, 1.5], vertical_alignment="center")
+            col_nom.write(joli_titre(titre))
+            if nb_notes == 0:
+                col_moyenne.caption("pas encore notée")
             else:
-                col_nb.caption(str(nb_notes) + " notes")
+                col_moyenne.write(f"★ {moyenne:.1f}".replace(".", ","))
+                if nb_notes == 1:
+                    col_nb.caption("1 note")
+                else:
+                    col_nb.caption(str(nb_notes) + " notes")
 
     if nb_affichees == 0:
         st.info("Aucune série ne correspond à ce filtre.")

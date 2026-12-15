@@ -35,13 +35,15 @@ def page_mes_notes(similarites, utilisateur):
         st.info("Vous n'avez encore noté aucune série.")
     else:
         classement = sorted(notes.items(), key=lambda paire: paire[1], reverse=True)
-        for titre, note in classement:
-            col_nom, col_note, col_retirer = st.columns([4, 1.8, 1.5], vertical_alignment="center")
-            col_nom.write(joli_titre(titre))
-            with col_note:
-                bouton_noter(utilisateur, titre, note, "mes_notes_" + titre)
-            col_retirer.button("✕ Retirer", key="retirer_" + titre,
-                               on_click=retirer_note, args=(utilisateur[0], titre))
+        # La clé « liste_... » garde chaque série sur une ligne sur téléphone (style.css)
+        with st.container(key="liste_mes_notes"):
+            for titre, note in classement:
+                col_nom, col_note, col_retirer = st.columns([4, 1.8, 1.5], vertical_alignment="center")
+                col_nom.write(joli_titre(titre))
+                with col_note:
+                    bouton_noter(utilisateur, titre, note, "mes_notes_" + titre)
+                col_retirer.button("✕ Retirer", key="retirer_" + titre,
+                                   on_click=retirer_note, args=(utilisateur[0], titre))
         st.caption("Cliquez sur les étoiles d'une série pour changer sa note.")
 
     st.subheader("Noter une autre série")

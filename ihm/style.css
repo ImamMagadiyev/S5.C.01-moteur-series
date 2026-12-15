@@ -1,37 +1,121 @@
-/* SAE S5.C.01 Style du site chargé par ihm/streamlit_app.py pour toutes les pages 
-Les couleurs et la police de toute la page sont dans  .streamlit/config.toml */
+/* SAE S5.C.01 Style du site chargé par ihm/streamlit_app.py pour toutes les pages
+Les couleurs et la police de toute la page sont dans .streamlit/config.toml */
 
-/* Largeur de la page */
+/* Largeur de la page.
+   Le haut laisse la place à la barre de Streamlit (bouton du menu sur téléphone) :
+   avec moins, les messages du haut de page (« Note enregistrée »...) passent dessous. */
 .block-container {
     max-width: 760px;
-    padding-top: 2rem;
+    padding-top: 4.5rem;
 }
 
-/* Titre affiche comme un sous-titre a l'ecran texte jaune sur bandeau sombre */
+
+/* ---------- Titre affiché comme un sous-titre à l'écran : texte jaune sur bandeau sombre ---------- */
+
+/* container-type : la taille du titre suit la largeur réelle de la page (cqi),
+   qui change avec l'écran et avec le menu à gauche ouvert ou fermé. */
 .sous-titre {
+    container-type: inline-size;
     text-align: center;
-    margin: 2.5rem 0 0 0.4rem;
+    margin: 1rem 0 0 0;
 }
 .sous-titre span {
-    background: rgb(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.6);
     color: #F2C94C;
-    font-size: 2.2rem;
+    /* 5,5 % de la largeur : le titre tient sur une ligne, entre 1,2rem et 2,2rem */
+    font-size: clamp(1.2rem, 5.5cqi, 2.2rem);
     font-weight: 700;
     line-height: 1.6;
     padding: 0.1rem 0.45rem;
     text-shadow: 0 2px 0 #000;
-}
-
-/* Sur telephone le titre est plus petit */
-@media (max-width: 500px) {
-    .sous-titre span {
-        font-size: 1.6rem;
-    }
+    /* Si le titre passe quand même sur deux lignes, chaque ligne garde son bandeau */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 /* Phrase grise sous le titre */
 .accroche {
     text-align: center;
-    color: #8A94A6; 
-    margin-bottom: 2rem;
+    color: #8A94A6;
+    margin: 0.75rem 0 2rem 0;
+}
+
+
+/* ---------- Listes de séries ---------- */
+
+/* Les listes (clés « resultats_... » et « liste_... » données dans le Python)
+   s'adaptent à leur largeur réelle, pas seulement à celle de l'écran. */
+[class*="st-key-resultats"],
+[class*="st-key-liste"] {
+    container-type: inline-size;
+}
+
+/* Le rang et le pourcentage ne sont jamais coupés (« 10 », « 100 % ») */
+[class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(1),
+[class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(4) {
+    white-space: nowrap;
+}
+
+/* Liste étroite : téléphone, ou tablette avec le menu ouvert */
+@container (max-width: 600px) {
+
+    /* Résultats (rang, nom, barre, %, Noter) : chaque série tient sur deux lignes,
+       « 1  Lost  [Noter] » puis la barre et le pourcentage en dessous. */
+    [class*="st-key-resultats"] [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap;
+        gap: 0.2rem 0.75rem;
+        margin-bottom: 0.6rem;
+    }
+    [class*="st-key-resultats"] [data-testid="stColumn"] {
+        min-width: 0;
+        width: auto;
+    }
+    /* rang */
+    [class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(1) {
+        flex: 0 0 1.25rem;
+    }
+    /* nom : au moins la moitié de la ligne, ce qui renvoie la barre à la ligne suivante
+       même sans bouton Noter (visiteur non connecté) */
+    [class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(2) {
+        flex: 1 1 50%;
+    }
+    /* bouton Noter, remonté sur la première ligne */
+    [class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(5) {
+        flex: 0 0 auto;
+        order: 1;
+    }
+    /* barre, sur la deuxième ligne, alignée sous le nom */
+    [class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(3) {
+        flex: 1 1 calc(100% - 6.5rem);
+        margin-left: 2rem;
+        order: 2;
+    }
+    /* pourcentage, au bout de la barre */
+    [class*="st-key-resultats"] [data-testid="stColumn"]:nth-child(4) {
+        flex: 0 0 3rem;
+        order: 3;
+    }
+
+    /* « Mes notes » et « Toutes les séries » : chaque série reste sur une ligne,
+       le nom prend la place libre et les autres colonnes gardent leur largeur. */
+    [class*="st-key-liste"] [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap;
+        gap: 0.75rem;
+    }
+    [class*="st-key-liste"] [data-testid="stColumn"] {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 0;
+    }
+    [class*="st-key-liste"] [data-testid="stColumn"]:first-child {
+        flex: 1 1 0;
+        overflow-wrap: anywhere;
+    }
+    /* « Toutes les séries » : note moyenne et nombre de notes alignés d'une ligne à l'autre */
+    [class*="st-key-liste_toutes"] [data-testid="stColumn"]:nth-child(2) {
+        flex: 0 0 7rem;
+    }
+    [class*="st-key-liste_toutes"] [data-testid="stColumn"]:nth-child(3) {
+        flex: 0 0 4rem;
+    }
 }
