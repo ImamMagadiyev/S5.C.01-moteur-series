@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+primaryColor = "#F2C94C"
+backgroundColor = "#141B26"
+secondaryBackgroundColor = "#1F2836"
+textColor = "#ECEFF4"
+font = "Atkinson Hyperlegible:https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+
+[client]
+toolbarMode = "minimal"

@@ -1,0 +1,37 @@
+/* SAE S5.C.01 Style du site chargé par ihm/streamlit_app.py pour toutes les pages 
+Les couleurs et la police de toute la page sont dans  .streamlit/config.toml */
+
+/* Largeur de la page */
+.block-container {
+    max-width: 760px;
+    padding-top: 2rem;
+}
+
+/* Titre affiche comme un sous-titre a l'ecran texte jaune sur bandeau sombre */
+.sous-titre {
+    text-align: center;
+    margin: 2.5rem 0 0 0.4rem;
+}
+.sous-titre span {
+    background: rgb(0, 0, 0, 0.6);
+    color: #F2C94C;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.6;
+    padding: 0.1rem 0.45rem;
+    text-shadow: 0 2px 0 #000;
+}
+
+/* Sur telephone le titre est plus petit */
+@media (max-width: 500px) {
+    .sous-titre span {
+        font-size: 1.6rem;
+    }
+}
+
+/* Phrase grise sous le titre */
+.accroche {
+    text-align: center;
+    color: #8A94A6; 
+    margin-bottom: 2rem;
+}
