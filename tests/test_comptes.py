@@ -26,6 +26,13 @@ def test_creer_compte_existant(conn):
     assert creer_compte(conn, "kenny", "k@mail.fr", "azerty") == True
     assert creer_compte(conn, "kenny", "k@mail.fr", "azerty") == False
 
+# Un compte refusé ne doit pas laisser la transaction ouverte : sur le site, chaque clic
+# ouvre une nouvelle connexion, qui serait bloquée (« database is locked »).
+def test_creer_compte_existant_libere_la_base(conn):
+    creer_compte(conn, "kenny", "k@mail.fr", "azerty")
+    creer_compte(conn, "kenny", "k@mail.fr", "azerty")
+    assert conn.in_transaction == False
+
 # Le mot de passe enregistre en base n'est jamais lisible en clair :
 # on lit directement la colonne et on verifie que "azerty" n'y apparait pas puisqu'il est haché
 def test_mot_de_passe_pas_en_clair(conn):
