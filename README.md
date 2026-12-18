@@ -46,7 +46,7 @@ supprimer son compte et ses notes (menu « Mon compte »). Échap revient en arr
 
 ## Interface web (IHM)
 
-En ligne, sans installation : **https://ADRESSE.streamlit.app**
+En ligne, sans installation : **https://moteur-series-tv.streamlit.app**
 
 En local, après la préparation des données, depuis la racine du projet (pour que
 `.streamlit/config.toml`, les couleurs du site, soit lu) :
