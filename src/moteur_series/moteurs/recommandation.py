@@ -17,7 +17,7 @@ NB_VOISINS = 10
 
 # Les noms propres comptent moitié moins.
 # Ils rapprochaient des séries sans rapport, mais relient aussi les séries dérivées.
-# Mesuré, le top 5 passe de 15/20 à 17/20.
+# Mesuré, le top 5 passe de 15/20 à 18/20.
 POIDS_NOMS_PROPRES = 0.5
 
 

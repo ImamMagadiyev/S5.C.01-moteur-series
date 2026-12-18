@@ -58,6 +58,8 @@ def creer_compte(conn, pseudo, email, mot_de_passe):
         conn.commit()
         return True
     except sqlite3.IntegrityError:
+        # On annule l'insertion refusée, sinon la base reste bloquée pour les autres connexions
+        conn.rollback()
         return False
 
 
